@@ -6,6 +6,7 @@
 //!
 //! All of it is deterministic, so that the specification's vectors can be rebuilt.
 
+pub mod forge;
 pub mod vectors;
 
 use bdk_sp::bitcoin::absolute::LockTime;

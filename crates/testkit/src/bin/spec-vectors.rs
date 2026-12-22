@@ -6,8 +6,48 @@
 use std::collections::BTreeMap;
 
 use bdk_sp::bitcoin::consensus::encode::serialize_hex;
-use bdk_sp::bitcoin::{Network, Witness};
+use bdk_sp::bitcoin::hashes::{sha256d, Hash};
+use bdk_sp::bitcoin::secp256k1::{Message, PublicKey, Scalar, SecretKey};
+use bdk_sp::bitcoin::sighash::{EcdsaSighashType, SighashCache};
+use bdk_sp::bitcoin::{absolute::LockTime, transaction::Version};
+use bdk_sp::bitcoin::{
+    Amount, Network, OutPoint, Script, ScriptBuf, Transaction, TxIn, TxMerkleNode, TxOut, Txid,
+    Witness,
+};
+
+/// A BIP143 signature by `key` for input `index`, with the script code of `spk`.
+fn bip143_sign(
+    tx: &Transaction,
+    index: usize,
+    spk: &Script,
+    value: Amount,
+    key: &SecretKey,
+) -> Vec<u8> {
+    let sighash = SighashCache::new(tx)
+        .p2wpkh_signature_hash(index, spk, value, EcdsaSighashType::All)
+        .expect("a P2WPKH script code");
+    let mut sig = secp()
+        .sign_ecdsa(&Message::from(sighash), key)
+        .serialize_der()
+        .to_vec();
+    sig.push(0x01);
+    sig
+}
+
+/// The receipt's statement, as SPEC.md section 5.1 encodes it.
+fn statement(r: &Receipt) -> [u8; 32] {
+    let prover = match r.prover {
+        Prover::Receiver => "receiver",
+        Prover::Sender => "sender",
+    };
+    let claim = match r.claim {
+        Claim::Paid => "paid",
+        Claim::NotPaid => "not_paid",
+    };
+    statement_digest([&r.network, prover, claim, &r.txid, &r.address, &r.verifier])
+}
 use silent_receipts::*;
+use silent_receipts_testkit::forge::{dleq_proof, ownership_sig, statement_digest};
 use silent_receipts_testkit::vectors::*;
 use silent_receipts_testkit::*;
 
@@ -438,6 +478,32 @@ fn build() -> Vec<Case> {
     .unwrap();
     b.mined("script-path-input", "A taproot script-path input counts, but nothing shows anyone knows its key. Provers refuse these by default.", &lure, &r, naming(&r),
         Want { caveats: &["script_path_input"], ..want("NOT_PAID_PROVEN") });
+
+    let unpayable_lure = Scenario::new(
+        "vectors/script-path-future",
+        vec![
+            Spend::TaprootScript(secret("vectors/internal").x_only_public_key(&secp()).0),
+            Spend::FutureSegwit,
+        ],
+        vec![(To::Stranger("vectors/s"), 4_000)],
+    );
+    let r = prove_received(
+        &bob.keys(),
+        &unpayable_lure.checked(),
+        &ProveOptions {
+            allow_unproven_inputs: true,
+            ..opts()
+        },
+    )
+    .unwrap();
+    b.mined(
+        "script-path-input-not-payable",
+        "A script-path input in a transaction nobody can be paid by: no script_path_input caveat.",
+        &unpayable_lure,
+        &r,
+        naming(&r),
+        want("NOT_PAID_PROVEN"),
+    );
 
     // ---- Chain status ----
     let unmined = TxEvidence {
@@ -949,6 +1015,500 @@ fn build() -> Vec<Case> {
         BTreeMap::new(),
         Want {
             failed_step: Some("check_block"),
+            ..want("INVALID")
+        },
+    );
+
+    // ---- More paths ----
+    let k = secret("vectors/cancel");
+    let cancel = Scenario::new(
+        "vectors/cancel",
+        vec![Spend::P2wpkh(k), Spend::P2pkh(k.negate())],
+        vec![(To::Stranger("vectors/u"), 9_000)],
+    );
+    let r = prove_received(&bob.keys(), &cancel.checked(), &opts()).unwrap();
+    b.mined(
+        "not-payable-keys-cancel",
+        "The input keys sum to the point at infinity.",
+        &cancel,
+        &r,
+        naming(&r),
+        want("NOT_PAID_PROVEN"),
+    );
+    let none = Scenario::new(
+        "vectors/p2wsh-only",
+        vec![Spend::P2wsh],
+        vec![(To::Stranger("vectors/t"), 9_000)],
+    );
+    let r = prove_received(&bob.keys(), &none.checked(), &opts()).unwrap();
+    b.mined(
+        "not-payable-no-eligible-inputs",
+        "Only a P2WSH input, which BIP352 skips.",
+        &none,
+        &r,
+        naming(&r),
+        want("NOT_PAID_PROVEN"),
+    );
+    let mut lying = r.clone();
+    lying.not_payable = Some(NotPayable::NoTaprootOutputs);
+    b.mined(
+        "forged-not-payable-reason",
+        "The right claim with the wrong reason.",
+        &none,
+        &lying,
+        PolicyJson::defaults(),
+        Want {
+            failed_step: Some("check_secret"),
+            caveats: UNNAMED,
+            ..want("INVALID")
+        },
+    );
+
+    let tiny = Transaction {
+        version: Version::TWO,
+        lock_time: LockTime::ZERO,
+        input: vec![TxIn {
+            previous_output: OutPoint::new(s.tx.compute_txid(), 1),
+            ..Default::default()
+        }],
+        output: vec![TxOut {
+            value: Amount::from_sat(1),
+            script_pubkey: ScriptBuf::from_bytes(vec![0x51; 4]),
+        }],
+    };
+    assert_eq!(tiny.base_size(), 64);
+    let e = TxEvidence::new(Network::Signet, &tiny, &[], None);
+    b.add(
+        "sixty-four-byte-transaction",
+        "A 64-byte transaction cannot be told apart from a merkle node.",
+        paid.to_json(),
+        Some(e),
+        Some(anchor(&s)),
+        PolicyJson::defaults(),
+        BTreeMap::new(),
+        Want {
+            failed_step: Some("read_transaction"),
+            ..want("INVALID")
+        },
+    );
+
+    // Three transactions: the last pairs with itself. Its copy at index 3 reaches the
+    // same root, so only the duplicate-node rule rejects it (CVE-2012-2459).
+    let txid = s.tx.compute_txid().to_byte_array();
+    let (a, c) = ([0x0a; 32], [0x0c; 32]);
+    let pair = |l: [u8; 32], r: [u8; 32]| sha256d::Hash::hash(&[l, r].concat()).to_byte_array();
+    let root = pair(pair(a, c), pair(txid, txid));
+    let odd = silent_receipts_testkit::header(TxMerkleNode::from_byte_array(root), BLOCK_TIME);
+    let display = |h: [u8; 32]| Txid::from_byte_array(h).to_string();
+    let odd_anchor = Anchor {
+        block_hash: odd.block_hash().to_string(),
+        ..anchor(&s)
+    };
+    for (name, description, index, want_) in [
+        (
+            "odd-block-last-transaction",
+            "The last of three transactions, paired with itself.",
+            2,
+            Want {
+                outputs: vec![(1, 0, 40_000)],
+                ..want("PAID_PROVEN")
+            },
+        ),
+        (
+            "odd-block-duplicate-position",
+            "The same transaction claimed at the duplicate position.",
+            3,
+            Want {
+                failed_step: Some("check_block"),
+                ..want("INVALID")
+            },
+        ),
+    ] {
+        let mut e = s.evidence();
+        e.block = Some(BlockEvidence {
+            header: header_hex(&odd),
+            height: HEIGHT,
+            index,
+            branch: vec![display(txid), display(pair(a, c))],
+        });
+        b.add(
+            name,
+            description,
+            paid.to_json(),
+            Some(e),
+            Some(odd_anchor.clone()),
+            vouching(&paid),
+            BTreeMap::new(),
+            want_,
+        );
+    }
+
+    let mut pending =
+        b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94\x01\x08".to_vec();
+    pending.extend(
+        silent_receipts::bitcoin::hashes::sha256::Hash::hash(stamped_text.as_bytes())
+            .to_byte_array(),
+    );
+    pending.extend([0x00, 0x83, 0xdf, 0xe3, 0x0d, 0x2e, 0xf9, 0x0c, 0x8e, 5, 4]);
+    pending.extend(b"http");
+    let r = prove_received(
+        &bob.keys(),
+        &s.checked(),
+        &ProveOptions {
+            timestamp: Some(&pending),
+            ..opts()
+        },
+    )
+    .unwrap();
+    b.mined(
+        "timestamp-pending",
+        "The stamp has not reached a Bitcoin block yet.",
+        &s,
+        &r,
+        naming(&r),
+        Want {
+            timestamp: "pending",
+            outputs: vec![(1, 0, 40_000)],
+            caveats: &["code_not_verified"],
+            ..want("PAID_CODE_UNVERIFIED")
+        },
+    );
+    b.add(
+        "timestamp-payment-unconfirmed",
+        "A finished stamp, but the payment is not in a block.",
+        stamped.to_json(),
+        Some(TxEvidence {
+            block: None,
+            ..s.evidence()
+        }),
+        Some(anchor(&s)),
+        naming(&stamped),
+        BTreeMap::from([(h, header_hex(&header))]),
+        Want {
+            failed_step: Some("check_block"),
+            timestamp: "payment_unconfirmed",
+            outputs: vec![(1, 0, 40_000)],
+            caveats: &["code_not_verified"],
+            ..want("UNCONFIRMED")
+        },
+    );
+
+    // On mainnet, heights are compared: 144 blocks by default.
+    let main_code = bob.code(Network::Bitcoin);
+    let main = Scenario::on(
+        Network::Bitcoin,
+        "vectors/mainnet",
+        vec![Spend::TaprootKey(payer)],
+        vec![(To::Code(main_code.clone(), 0), 60_000)],
+    );
+    for (name, description, stamp_height, status, verdict, caveats) in [
+        (
+            "mainnet-timestamp-old-enough",
+            "Stamped 1000 blocks before the payment.",
+            HEIGHT - 1_000,
+            "before_payment",
+            "PAID_PROVEN",
+            &[][..],
+        ),
+        (
+            "mainnet-timestamp-too-close",
+            "Stamped 100 blocks before the payment: under 144.",
+            HEIGHT - 100,
+            "too_close",
+            "PAID_CODE_UNVERIFIED",
+            &["code_not_verified"][..],
+        ),
+    ] {
+        // A block time after the payment's: only heights count on mainnet.
+        let (proof, (h, header)) =
+            timestamp(&main_code.to_string(), stamp_height, BLOCK_TIME + 10_000);
+        let r = prove_received(
+            &bob.keys(),
+            &main.checked(),
+            &ProveOptions {
+                timestamp: Some(&proof),
+                ..opts()
+            },
+        )
+        .unwrap();
+        b.add(
+            name,
+            description,
+            r.to_json(),
+            Some(main.evidence()),
+            Some(anchor(&main)),
+            naming(&r),
+            BTreeMap::from([(h, header_hex(&header))]),
+            Want {
+                timestamp: status,
+                outputs: vec![(0, 0, 60_000)],
+                caveats,
+                ..want(verdict)
+            },
+        );
+    }
+
+    let reg_code = bob.code(Network::Regtest);
+    let reg = Scenario::on(
+        Network::Regtest,
+        "vectors/regtest",
+        vec![Spend::TaprootKey(payer)],
+        vec![(To::Code(reg_code, 0), 70_000)],
+    );
+    let r = prove_received(&bob.keys(), &reg.checked(), &opts()).unwrap();
+    b.mined(
+        "regtest-paid",
+        "A regtest code, with the sprt prefix.",
+        &reg,
+        &r,
+        vouching(&r),
+        Want {
+            outputs: vec![(0, 0, 70_000)],
+            ..want("PAID_PROVEN")
+        },
+    );
+
+    // ---- Proofs made from the specification, not by the library ----
+    let secret_point: PublicKey = paid.shared_secret.as_ref().unwrap().parse().unwrap();
+    let tweak_point = multiply(&secret_point, &invert(&bob.scan));
+    let output_key = bob
+        .spend
+        .add_tweak(&Scalar::from(output_tweak(&secret_point, 0)))
+        .unwrap();
+    let mut by_spec = paid.clone();
+    by_spec.dleq_proof = Some(dleq_proof(&bob.scan, &tweak_point, &statement(&by_spec)));
+    by_spec.outputs[0].spend_sig = Some(ownership_sig(&output_key, &statement(&by_spec), 1));
+    b.mined(
+        "receiver-paid-proofs-from-spec",
+        "Proof and ownership signature made from SPEC.md sections 5.1, 5.2 and 5.5 alone.",
+        &s,
+        &by_spec,
+        vouching(&by_spec),
+        Want {
+            outputs: vec![(1, 0, 40_000)],
+            ..want("PAID_PROVEN")
+        },
+    );
+
+    // The strongest denial: the real secret, a valid proof, and the claim "not paid".
+    let mut denial = paid.clone();
+    denial.claim = Claim::NotPaid;
+    denial.outputs.clear();
+    denial.dleq_proof = Some(dleq_proof(&bob.scan, &tweak_point, &statement(&denial)));
+    b.mined(
+        "receiver-denies-payment",
+        "The receiver proves the secret honestly but claims nothing arrived.",
+        &s,
+        &denial,
+        naming(&denial),
+        Want {
+            failed_step: Some("check_claim"),
+            ..want("INVALID")
+        },
+    );
+    let mut listed = denial.clone();
+    listed.outputs = paid.outputs.clone();
+    listed.outputs[0].spend_sig = None;
+    b.mined(
+        "receiver-denies-listed-payment",
+        "As above, with the payment listed: the outputs match, the claim does not.",
+        &s,
+        &listed,
+        naming(&listed),
+        Want {
+            failed_step: Some("check_claim"),
+            ..want("INVALID")
+        },
+    );
+
+    let mut signed = sent.clone();
+    signed.outputs[0].spend_sig = Some(ownership_sig(&output_key, &statement(&signed), 1));
+    b.mined(
+        "forged-sender-ownership",
+        "A valid ownership signature, but on a sender's receipt.",
+        &s,
+        &signed,
+        PolicyJson::defaults(),
+        Want {
+            failed_step: Some("check_ownership"),
+            caveats: UNNAMED,
+            ..want("INVALID")
+        },
+    );
+
+    let unpayable = prove_received(&bob.keys(), &plain.checked(), &opts()).unwrap();
+    let mut with_secret = unpayable.clone();
+    with_secret.shared_secret = Some(code.spend.to_string());
+    b.mined(
+        "forged-secret-on-unpayable",
+        "A secret where none can exist.",
+        &plain,
+        &with_secret,
+        PolicyJson::defaults(),
+        Want {
+            failed_step: Some("check_secret"),
+            caveats: UNNAMED,
+            ..want("INVALID")
+        },
+    );
+    let mut also_unpayable = paid.clone();
+    also_unpayable.not_payable = Some(NotPayable::NoEligibleInputs);
+    b.mined(
+        "forged-not-payable-with-secret",
+        "A genuine secret and proof, with a false \"cannot be paid\".",
+        &s,
+        &also_unpayable,
+        PolicyJson::defaults(),
+        Want {
+            failed_step: Some("check_secret"),
+            caveats: UNNAMED,
+            ..want("INVALID")
+        },
+    );
+
+    let high = Scenario::new(
+        "vectors/high-k",
+        vec![Spend::TaprootKey(payer)],
+        vec![
+            (To::Stranger("vectors/s"), 1_000),
+            (To::Code(code.clone(), 7), 8_000),
+        ],
+    );
+    let r = prove_received(&bob.keys(), &high.checked(), &opts()).unwrap();
+    b.mined(
+        "payment-at-high-k",
+        "k = 7 with two taproot outputs: at least 256 slots are scanned.",
+        &high,
+        &r,
+        vouching(&r),
+        Want {
+            outputs: vec![(1, 7, 8_000)],
+            ..want("PAID_PROVEN")
+        },
+    );
+
+    let mut short =
+        b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94\x01\x08".to_vec();
+    short.extend(
+        silent_receipts::bitcoin::hashes::sha256::Hash::hash(stamped_text.as_bytes())
+            .to_byte_array(),
+    );
+    short.extend([
+        0xf0, 0x01, 0xaa, 0x00, 0x05, 0x88, 0x96, 0x0d, 0x73, 0xd7, 0x19, 0x01, 0x03,
+    ]);
+    short.extend(varint(800_000));
+    let mut r = paid.clone();
+    r.timestamp = Some(hex::encode(&short));
+    b.mined(
+        "timestamp-short-message",
+        "A Bitcoin attestation on a 33-byte message.",
+        &s,
+        &r,
+        PolicyJson::defaults(),
+        Want {
+            failed_step: Some("check_timestamp"),
+            caveats: UNNAMED,
+            ..want("INVALID")
+        },
+    );
+
+    // ---- Altered inputs that still carry valid signatures ----
+    let receipt_two = prove_received(&bob.keys(), &two.checked(), &opts()).unwrap();
+    let mut changed = two.clone();
+    changed.tx.input[0].script_sig = ScriptBuf::from_bytes(vec![0x51]);
+    changed.mine();
+    b.add(
+        "altered-taproot-scriptsig",
+        "A scriptSig added to a taproot key-path input; its signature still verifies.",
+        receipt_two.to_json(),
+        Some(changed.evidence()),
+        Some(anchor(&changed)),
+        PolicyJson::defaults(),
+        BTreeMap::new(),
+        Want {
+            failed_step: Some("authenticate_inputs"),
+            ..want("INVALID")
+        },
+    );
+
+    let other = secret("vectors/other-key");
+    let other_pub = public(&other);
+    let mut changed = two.clone();
+    let coin = two.parents[1].output[1].clone();
+    let sig = bip143_sign(&changed.tx, 1, &coin.script_pubkey, coin.value, &other);
+    changed.tx.input[1].witness = Witness::from_slice(&[sig, other_pub.to_bytes()]);
+    changed.mine();
+    b.add(
+        "altered-p2wpkh-key",
+        "Another key, validly signed, in place of the coin's.",
+        receipt_two.to_json(),
+        Some(changed.evidence()),
+        Some(anchor(&changed)),
+        PolicyJson::defaults(),
+        BTreeMap::new(),
+        Want {
+            failed_step: Some("authenticate_inputs"),
+            ..want("INVALID")
+        },
+    );
+
+    let wrapped = Scenario::new(
+        "vectors/p2sh",
+        vec![Spend::TaprootKey(payer), Spend::P2shP2wpkh(keys[2])],
+        vec![(To::Code(code.clone(), 0), 7_000)],
+    );
+    let receipt_wrapped = prove_received(&bob.keys(), &wrapped.checked(), &opts()).unwrap();
+    let mut changed = wrapped.clone();
+    let redeem = ScriptBuf::new_p2wpkh(&other_pub.wpubkey_hash().unwrap());
+    let mut script_sig = vec![0x16];
+    script_sig.extend(redeem.as_bytes());
+    changed.tx.input[1].script_sig = ScriptBuf::from_bytes(script_sig);
+    let value = wrapped.parents[1].output[1].value;
+    let sig = bip143_sign(&changed.tx, 1, &redeem, value, &other);
+    changed.tx.input[1].witness = Witness::from_slice(&[sig, other_pub.to_bytes()]);
+    changed.mine();
+    b.add(
+        "altered-p2sh-redeem-script",
+        "A redeem script for another key, validly signed, that the coin does not commit to.",
+        receipt_wrapped.to_json(),
+        Some(changed.evidence()),
+        Some(anchor(&changed)),
+        PolicyJson::defaults(),
+        BTreeMap::new(),
+        Want {
+            failed_step: Some("authenticate_inputs"),
+            ..want("INVALID")
+        },
+    );
+
+    let receipt_lure = prove_received(
+        &bob.keys(),
+        &lure.checked(),
+        &ProveOptions {
+            allow_unproven_inputs: true,
+            ..opts()
+        },
+    )
+    .unwrap();
+    let mut changed = lure.clone();
+    let mut items: Vec<Vec<u8>> = changed.tx.input[0]
+        .witness
+        .iter()
+        .map(|i| i.to_vec())
+        .collect();
+    items.last_mut().unwrap().extend([0x11; 32]);
+    changed.tx.input[0].witness = Witness::from_slice(&items);
+    changed.mine();
+    b.add(
+        "altered-script-path-commitment",
+        "A control block that does not commit to the coin's key.",
+        receipt_lure.to_json(),
+        Some(changed.evidence()),
+        Some(anchor(&changed)),
+        PolicyJson::defaults(),
+        BTreeMap::new(),
+        Want {
+            failed_step: Some("authenticate_inputs"),
             ..want("INVALID")
         },
     );

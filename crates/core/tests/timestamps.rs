@@ -299,3 +299,21 @@ fn real_opentimestamps_proof() {
 }
 
 use silent_receipts::bitcoin::hashes::Hash as _;
+
+/// SPEC.md section 6: at most 256 operations on any path from the file digest.
+#[test]
+fn nesting_limit_is_256_operations() {
+    use silent_receipts::bitcoin::hashes::{sha256, Hash};
+    let proof = |operations: usize| {
+        let mut bytes =
+            b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94\x01\x08".to_vec();
+        bytes.extend(sha256::Hash::hash(b"code").to_byte_array());
+        bytes.extend(std::iter::repeat_n(0x08, operations));
+        bytes.extend([
+            0x00, 0x83, 0xdf, 0xe3, 0x0d, 0x2e, 0xf9, 0x0c, 0x8e, 1, 0x41,
+        ]);
+        silent_receipts::ots::OtsProof::parse(&bytes)
+    };
+    assert!(proof(256).is_ok());
+    assert!(proof(257).is_err());
+}

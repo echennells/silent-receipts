@@ -865,6 +865,51 @@
     },
     {
       "anchor": {
+        "block_hash": "78b4f17b577d0f43016191cf41dafca0a4cff535608da9dbbfc81472ff102e9d",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A script-path input in a transaction nobody can be paid by: no script_path_input caveat.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "02000000000000000000000000000000000000000000000000000000000000000000000003afe15ad5b6796917289458b0845e9471053a3491fa34cc69db5966e66aedc8803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "0200000001d8de7560dd829f9ee3f53793a6a654226bf252b77b7cff0efc1425bcdaed61a80000000000ffffffff020903000000000000015140420f0000000000225120a404e644e9784442ae8fd6f189c388b5fe4f88575794e2069dd8e8d51f0c9a8400000000",
+          "0200000001b45c0f289cb6d363e29db8d0313b46d0403be48065b9a4fefb3d318008758c000000000000ffffffff020903000000000000015140420f0000000000225220070707070707070707070707070707070707070707070707070707070707070700000000"
+        ],
+        "tx": "02000000000102a77d853ed32249ecb65100cb419452a94952ed71a94aef8c2aa2caa623f446b00100000000fdffffff915316f9943fd3c546090622f006c3e034dac8a61a3414076cc2841965a106de0100000000fdffffff01a00f000000000000225120798fb1c4ce6b2dc8c29400c14a5cb24c9047693927c669c056b7f28d4b7f5b0c02015121c12cee154fb71c08c0bde67deb2269d117394f3e53eb480696e65e19893151bdf30000000000"
+      },
+      "expected": {
+        "caveats": [],
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "NOT_PAID_PROVEN"
+      },
+      "name": "script-path-input-not-payable",
+      "policy": {
+        "code_known_before_payment": false,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "81b2d480db7404329d49f2b7168248e09a3e122977a7392c015a436c8fd6d767",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"81b2d480db7404329d49f2b7168248e09a3e122977a7392c015a436c8fd6d767\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"not_paid\",\n  \"not_payable\": \"unknown_segwit_input\",\n  \"outputs\": []\n}"
+    },
+    {
+      "anchor": {
         "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
         "height": 900000,
         "network": "signet",
@@ -2358,6 +2403,1062 @@
         "min_gap_secs": 86400
       },
       "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"56dc9b0d71a7c5db762286f9f6c8f207e92590c5c97d9a0b55d16833563d88488fb301111ae37cb87ebe6349bb64594e540314b1b5b3d76aa09d71d5154b07c8\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "548f7facb635216043df3ee19f09834309037bb2111111abb1bb0067e1a4cb18",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "The input keys sum to the point at infinity.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000ab659859a7d9f09d94316a43e88ffda7e426b2f612254721b614584e8429f212803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016e7a194d4e2fbda8faa28db864bbfdb1e84f6551321aebb9797d3dc8038e98a30000000000ffffffff020903000000000000015140420f0000000000160014cd0965bef663340cdc09f88714734e786e0d09d300000000",
+          "02000000018915a990ec1a4257434a86d96ef2021f20b83023a772a2c76c9d46f706a8f93e0000000000ffffffff020903000000000000015140420f00000000001976a914a9df50e6462b42434ae3e9f983f144d7c9a51c5188ac00000000"
+        ],
+        "tx": "02000000000102345d680d5a5e600456ba46f957f07320b9e887ca56738bc745c635e2c65757900100000000fdffffff704bea8bab4e621a65ec63b1d4d07577bcefbc1720445846fa220197c78db6e9010000006b483045022100b7208464c422e7a67e37dc2e2e6388688ae8bb728cf66ff953152e558f60128302203b0fcf334f4f972fc09e850534abc47147170881bb6029b18b5e0e27d18f92b6012103406a3a8cadaba8aa2e551dfd1b94efa2cef4d140e75cfa7a10a8c4c448ae200dfdffffff012823000000000000225120b2f779860ac507bcfadd626c15e73c1a697cc837ca9253a6e3edb80dca0222a60247304402201740d115c7e10c32e6fd98eac79f86457428db21eb0a1611f48ff58f32c3fb8302201a99b9cba7eccd4b7d9cd0a27d6ff40ee5352ac6d9cbdcfcef6424f8f298578c012102406a3a8cadaba8aa2e551dfd1b94efa2cef4d140e75cfa7a10a8c4c448ae200d0000000000"
+      },
+      "expected": {
+        "caveats": [],
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "NOT_PAID_PROVEN"
+      },
+      "name": "not-payable-keys-cancel",
+      "policy": {
+        "code_known_before_payment": false,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "c00c4082ca8b0c3148b9b1645f16b68544aaf8e7a5c4cd59f0d3a8968d893e76",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"c00c4082ca8b0c3148b9b1645f16b68544aaf8e7a5c4cd59f0d3a8968d893e76\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"not_paid\",\n  \"not_payable\": \"input_keys_cancel\",\n  \"outputs\": []\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "8e8760bf563a0f910bbf50ff8240980e56afbe078312659f4c309910ca8f27ed",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "Only a P2WSH input, which BIP352 skips.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000f865aa2cae5650f2db219d660a6018b93ea3d807f8ede95f2c1b1b89a30fddad803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "020000000124afc38946ff1f443bfa3d960e1d79282dfe783bc34e747c92a9add4aac59bd80000000000ffffffff020903000000000000015140420f00000000002200204ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc3326000000000"
+        ],
+        "tx": "02000000000101bd4c084a4e6ba59bfbfd16cf980a0e0eaa67b70533173a5f4c97ab90d9e87b840100000000fdffffff012823000000000000225120232d9fa55d47fc88a7926df611a57db336729744a1894e64c43ca537a079410d01015100000000"
+      },
+      "expected": {
+        "caveats": [],
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "NOT_PAID_PROVEN"
+      },
+      "name": "not-payable-no-eligible-inputs",
+      "policy": {
+        "code_known_before_payment": false,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "888dcc1e81b09cad97068e5acb05de8b4c830c9ce3c51bd3763c522738e03f55",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"888dcc1e81b09cad97068e5acb05de8b4c830c9ce3c51bd3763c522738e03f55\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"not_paid\",\n  \"not_payable\": \"no_eligible_inputs\",\n  \"outputs\": []\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "8e8760bf563a0f910bbf50ff8240980e56afbe078312659f4c309910ca8f27ed",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "The right claim with the wrong reason.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000f865aa2cae5650f2db219d660a6018b93ea3d807f8ede95f2c1b1b89a30fddad803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "020000000124afc38946ff1f443bfa3d960e1d79282dfe783bc34e747c92a9add4aac59bd80000000000ffffffff020903000000000000015140420f00000000002200204ae81572f06e1b88fd5ced7a1a000945432e83e1551e6f721ee9c00b8cc3326000000000"
+        ],
+        "tx": "02000000000101bd4c084a4e6ba59bfbfd16cf980a0e0eaa67b70533173a5f4c97ab90d9e87b840100000000fdffffff012823000000000000225120232d9fa55d47fc88a7926df611a57db336729744a1894e64c43ca537a079410d01015100000000"
+      },
+      "expected": {
+        "caveats": [
+          "address_not_checked",
+          "txid_not_checked",
+          "verifier_not_checked"
+        ],
+        "failed_step": "check_secret",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "forged-not-payable-reason",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"888dcc1e81b09cad97068e5acb05de8b4c830c9ce3c51bd3763c522738e03f55\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"not_paid\",\n  \"not_payable\": \"no_taproot_outputs\",\n  \"outputs\": []\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A 64-byte transaction cannot be told apart from a merkle node.",
+      "evidence": {
+        "network": "signet",
+        "parents": [],
+        "tx": "0200000001d763fb8c13d7be588cd345bf88f80c328a6b9c6bf5039a28dd377afc007ed3e10100000000ffffffff010100000000000000045151515100000000"
+      },
+      "expected": {
+        "caveats": [],
+        "failed_step": "read_transaction",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "sixty-four-byte-transaction",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"56dc9b0d71a7c5db762286f9f6c8f207e92590c5c97d9a0b55d16833563d88488fb301111ae37cb87ebe6349bb64594e540314b1b5b3d76aa09d71d5154b07c8\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "4b88d208e00d2070dcc5c6764d6cb580e6346486638bcbb6950be0345dd11801",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "The last of three transactions, paired with itself.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7",
+            "2f831bac14f87eeca7c039eb4415ad8d844efcfe9240f0d164dfe4eff4f3ce08"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000ed3c4a5aca825b06ddcbd5365ae5ff2b3eeae4937d2789e2bd5d941413927161803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [],
+        "outputs": [
+          [
+            1,
+            0,
+            40000
+          ]
+        ],
+        "timestamp": "absent",
+        "verdict": "PAID_PROVEN"
+      },
+      "name": "odd-block-last-transaction",
+      "policy": {
+        "code_known_before_payment": true,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"56dc9b0d71a7c5db762286f9f6c8f207e92590c5c97d9a0b55d16833563d88488fb301111ae37cb87ebe6349bb64594e540314b1b5b3d76aa09d71d5154b07c8\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "4b88d208e00d2070dcc5c6764d6cb580e6346486638bcbb6950be0345dd11801",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "The same transaction claimed at the duplicate position.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7",
+            "2f831bac14f87eeca7c039eb4415ad8d844efcfe9240f0d164dfe4eff4f3ce08"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000ed3c4a5aca825b06ddcbd5365ae5ff2b3eeae4937d2789e2bd5d941413927161803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 3
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [],
+        "failed_step": "check_block",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "odd-block-duplicate-position",
+      "policy": {
+        "code_known_before_payment": true,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"56dc9b0d71a7c5db762286f9f6c8f207e92590c5c97d9a0b55d16833563d88488fb301111ae37cb87ebe6349bb64594e540314b1b5b3d76aa09d71d5154b07c8\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "The stamp has not reached a Bitcoin block yet.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000e9338d59bc9086fd015abb9bc406f1cc2a222ec2c47226b10acf5622c2a04455803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [
+          "code_not_verified"
+        ],
+        "outputs": [
+          [
+            1,
+            0,
+            40000
+          ]
+        ],
+        "timestamp": "pending",
+        "verdict": "PAID_CODE_UNVERIFIED"
+      },
+      "name": "timestamp-pending",
+      "policy": {
+        "code_known_before_payment": false,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"56dc9b0d71a7c5db762286f9f6c8f207e92590c5c97d9a0b55d16833563d88488fb301111ae37cb87ebe6349bb64594e540314b1b5b3d76aa09d71d5154b07c8\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000\n    }\n  ],\n  \"timestamp\": \"004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e892940108fa482427be92bd026d7934f040219508021810e978063e2c03edca58b4de7eb90083dfe30d2ef90c8e050468747470\"\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {
+        "800000": "02000000000000000000000000000000000000000000000000000000000000000000000094434dde8deb3263191921b672f51019d394d1938897125610cacafc28fec98a8098ae6affff7f2000000000"
+      },
+      "description": "A finished stamp, but the payment is not in a block.",
+      "evidence": {
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [
+          "code_not_verified"
+        ],
+        "failed_step": "check_block",
+        "outputs": [
+          [
+            1,
+            0,
+            40000
+          ]
+        ],
+        "timestamp": "payment_unconfirmed",
+        "verdict": "UNCONFIRMED"
+      },
+      "name": "timestamp-payment-unconfirmed",
+      "policy": {
+        "code_known_before_payment": false,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"56dc9b0d71a7c5db762286f9f6c8f207e92590c5c97d9a0b55d16833563d88488fb301111ae37cb87ebe6349bb64594e540314b1b5b3d76aa09d71d5154b07c8\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000\n    }\n  ],\n  \"timestamp\": \"004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e892940108fa482427be92bd026d7934f040219508021810e978063e2c03edca58b4de7eb9f0100909090909090909090909090909090908ff0083dfe30d2ef90c8e050468747470000588960d73d719010380ea30\"\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "fcfe05cbe30973b63e4c8a15574318d394242f8ab04b945a1ba6ffff8c7203fe",
+        "height": 900000,
+        "network": "mainnet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {
+        "899000": "0200000000000000000000000000000000000000000000000000000000000000000000006019194f7f69423d099526919cd164babc3a11eb29fbf0c752b70771b05ab6de9062b16affff7f2000000000"
+      },
+      "description": "Stamped 1000 blocks before the payment.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "02000000000000000000000000000000000000000000000000000000000000000000000041915ec45636328c06d36b047dc967a918f2ba5d5b5f6a5f648bf99871902c34803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "mainnet",
+        "parents": [
+          "0200000001388c86a82f3eb51980462c8da2ec9f2dabd326430a24c37b50c5365cc815bc440000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "0200000000010102effdc824a049a007cabf626c97759504d48cfd698d63fb5967f7384c24ca2d0100000000fdffffff0160ea000000000000225120b00c98c2f8068950e67803d4c915c029f10b4f877a58bc3e1e28dbf23eb5814c0140bb95a370b6986f88367254868223deaef756104bf9cc87a0bc1ab63991a876d4a03da8493e7cf59a36720c13ac292904de14dcb8632af839a5b12afe8928491a00000000"
+      },
+      "expected": {
+        "caveats": [],
+        "outputs": [
+          [
+            0,
+            0,
+            60000
+          ]
+        ],
+        "timestamp": "before_payment",
+        "verdict": "PAID_PROVEN"
+      },
+      "name": "mainnet-timestamp-old-enough",
+      "policy": {
+        "code_known_before_payment": false,
+        "expected_address": "sp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyja62x9",
+        "expected_txid": "e75c5093c5e37d38b2db887080c7ecca7b6026aa40735384fc265216c139415e",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"mainnet\",\n  \"prover\": \"receiver\",\n  \"address\": \"sp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyja62x9\",\n  \"txid\": \"e75c5093c5e37d38b2db887080c7ecca7b6026aa40735384fc265216c139415e\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"020927a4fc25a477f30bf9e3a085661b25bbb0b2cfc82f1583399e225b72c7f64d\",\n  \"dleq_proof\": \"93346ed7bb1247dccddac54abd5448018cc37a8ed00fdebe608ae41385b14507d70002860999996b16229d1a8868c0bb493c2f816be07dd399930ed696748314\",\n  \"outputs\": [\n    {\n      \"vout\": 0,\n      \"k\": 0,\n      \"amount_sats\": 60000\n    }\n  ],\n  \"timestamp\": \"004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e8929401086f0df47f8f660c803953886fac5063abf81adbac9b4cd521b59cbe6044d18e26f0100909090909090909090909090909090908ff0083dfe30d2ef90c8e050468747470000588960d73d7190103b8ef36\"\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "fcfe05cbe30973b63e4c8a15574318d394242f8ab04b945a1ba6ffff8c7203fe",
+        "height": 900000,
+        "network": "mainnet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {
+        "899900": "0200000000000000000000000000000000000000000000000000000000000000000000006019194f7f69423d099526919cd164babc3a11eb29fbf0c752b70771b05ab6de9062b16affff7f2000000000"
+      },
+      "description": "Stamped 100 blocks before the payment: under 144.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "02000000000000000000000000000000000000000000000000000000000000000000000041915ec45636328c06d36b047dc967a918f2ba5d5b5f6a5f648bf99871902c34803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "mainnet",
+        "parents": [
+          "0200000001388c86a82f3eb51980462c8da2ec9f2dabd326430a24c37b50c5365cc815bc440000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "0200000000010102effdc824a049a007cabf626c97759504d48cfd698d63fb5967f7384c24ca2d0100000000fdffffff0160ea000000000000225120b00c98c2f8068950e67803d4c915c029f10b4f877a58bc3e1e28dbf23eb5814c0140bb95a370b6986f88367254868223deaef756104bf9cc87a0bc1ab63991a876d4a03da8493e7cf59a36720c13ac292904de14dcb8632af839a5b12afe8928491a00000000"
+      },
+      "expected": {
+        "caveats": [
+          "code_not_verified"
+        ],
+        "outputs": [
+          [
+            0,
+            0,
+            60000
+          ]
+        ],
+        "timestamp": "too_close",
+        "verdict": "PAID_CODE_UNVERIFIED"
+      },
+      "name": "mainnet-timestamp-too-close",
+      "policy": {
+        "code_known_before_payment": false,
+        "expected_address": "sp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyja62x9",
+        "expected_txid": "e75c5093c5e37d38b2db887080c7ecca7b6026aa40735384fc265216c139415e",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"mainnet\",\n  \"prover\": \"receiver\",\n  \"address\": \"sp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyja62x9\",\n  \"txid\": \"e75c5093c5e37d38b2db887080c7ecca7b6026aa40735384fc265216c139415e\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"020927a4fc25a477f30bf9e3a085661b25bbb0b2cfc82f1583399e225b72c7f64d\",\n  \"dleq_proof\": \"93346ed7bb1247dccddac54abd5448018cc37a8ed00fdebe608ae41385b14507d70002860999996b16229d1a8868c0bb493c2f816be07dd399930ed696748314\",\n  \"outputs\": [\n    {\n      \"vout\": 0,\n      \"k\": 0,\n      \"amount_sats\": 60000\n    }\n  ],\n  \"timestamp\": \"004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e8929401086f0df47f8f660c803953886fac5063abf81adbac9b4cd521b59cbe6044d18e26f0100909090909090909090909090909090908ff0083dfe30d2ef90c8e050468747470000588960d73d7190103bcf636\"\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "6b8a38183482f5d3aae072921f93fec0af0eababc5c2968bd8aed1699269c744",
+        "height": 900000,
+        "network": "regtest",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A regtest code, with the sprt prefix.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000f88634cfeccf0d0b18ebd4fb0c64b07b244139ccb01f5a3b25e1ad9a77fade30803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "regtest",
+        "parents": [
+          "02000000015533da92f83a11c377b840b887756bcf6f59324cb605221c5fd740c925b076490000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "0200000000010122531a6cbdcd77084ab0cc7568dfb0469df99287512167e7a4c3af1eccaa7ef20100000000fdffffff017011010000000000225120c9ebfa2ae4c191aa4d4c0835ab53ff3cea1acaa5f2de606c8c374669e7eab18a01403fff90435a8d8a93fc1c0b1e1834d10d4f9931835d1a68aa5d64cbb007a950e21b8cf93d83b356465b682ec28bb6c2cda57328f0532e24b2a9c8c2beaad10cb000000000"
+      },
+      "expected": {
+        "caveats": [],
+        "outputs": [
+          [
+            0,
+            0,
+            70000
+          ]
+        ],
+        "timestamp": "absent",
+        "verdict": "PAID_PROVEN"
+      },
+      "name": "regtest-paid",
+      "policy": {
+        "code_known_before_payment": true,
+        "expected_address": "sprt1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuy53wmdv",
+        "expected_txid": "fd195548ae027f9afdef77ef73f05b578eb3b8329cc21594d0140ffb5eac1b6d",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"regtest\",\n  \"prover\": \"receiver\",\n  \"address\": \"sprt1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuy53wmdv\",\n  \"txid\": \"fd195548ae027f9afdef77ef73f05b578eb3b8329cc21594d0140ffb5eac1b6d\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"03ca2ba84abcebe5b57c9423de022606b27c5522ec809149dce05ccb9dec0267f8\",\n  \"dleq_proof\": \"a8d590f00f49903cf1e10241ff1db96ab4f77a89883d0dd71b61e2b95785099aa4ab2935d231273c75c910029fd5c49941e48a84520f4ea7d3ecb691541fc4e7\",\n  \"outputs\": [\n    {\n      \"vout\": 0,\n      \"k\": 0,\n      \"amount_sats\": 70000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "Proof and ownership signature made from SPEC.md sections 5.1, 5.2 and 5.5 alone.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000e9338d59bc9086fd015abb9bc406f1cc2a222ec2c47226b10acf5622c2a04455803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [],
+        "outputs": [
+          [
+            1,
+            0,
+            40000
+          ]
+        ],
+        "timestamp": "absent",
+        "verdict": "PAID_PROVEN"
+      },
+      "name": "receiver-paid-proofs-from-spec",
+      "policy": {
+        "code_known_before_payment": true,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"a3cda567e707f1cb6bbaefcb94e45dc829216ba0aca61e1670cd1ce3caca8e3311fae14889b391a8872da32f8b6508a68cccfbb8806f59cf874da466824392cc\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000,\n      \"spend_sig\": \"dace8082d8dfe1881d07f7e011bc3d954ad9752d6e82a64781a98d0d64521846f45e3b4482a4d0ca6420e8fb9e9b81b3337f3e5722ab0cb5ebbc62f64d840113\"\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "The receiver proves the secret honestly but claims nothing arrived.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000e9338d59bc9086fd015abb9bc406f1cc2a222ec2c47226b10acf5622c2a04455803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [],
+        "failed_step": "check_claim",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "receiver-denies-payment",
+      "policy": {
+        "code_known_before_payment": false,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"not_paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"3820b46d8352c8bc77d08f69828109782dca617b8bff117988cfdb4818e44655659814279ecbb22bdaf950a6ab8569dfb9f944f02b43b1af6fa87217c8f1a4bf\",\n  \"outputs\": []\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "As above, with the payment listed: the outputs match, the claim does not.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000e9338d59bc9086fd015abb9bc406f1cc2a222ec2c47226b10acf5622c2a04455803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [],
+        "failed_step": "check_claim",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "receiver-denies-listed-payment",
+      "policy": {
+        "code_known_before_payment": false,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"not_paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"3820b46d8352c8bc77d08f69828109782dca617b8bff117988cfdb4818e44655659814279ecbb22bdaf950a6ab8569dfb9f944f02b43b1af6fa87217c8f1a4bf\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A valid ownership signature, but on a sender's receipt.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000e9338d59bc9086fd015abb9bc406f1cc2a222ec2c47226b10acf5622c2a04455803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [
+          "address_not_checked",
+          "txid_not_checked",
+          "verifier_not_checked"
+        ],
+        "failed_step": "check_ownership",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "forged-sender-ownership",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"sender\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"a7af74815f1a25ecf72082262b6ed1037ae24306e0993b88ea2ec2ced0756d9520369c84463747258b06c33af41e8df51e10632cee78137c24a611e7343328e9\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000,\n      \"spend_sig\": \"921c19f342dd5811184f1a46abb18009e7a439cf57085416f87d8ebe4b89fce5e19b79c50fde79c6fde0b4d91442a8e0899b7d9a42b86c5f6b30f07026ff4ec2\"\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "8532cc1c737174584613bd3bd25172a1fb3ccbfa79e9ac7e0111a8a9eb054f0f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A secret where none can exist.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000d62ac4e0e96d80fa1997e619587e192656bd4a935074b1f9dce293c1ba1184b4803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "0200000001b853c3d896cb6f01346385ebc27ca7c9635bb2b4625c18ed537372f964b753ed0000000000ffffffff020903000000000000015140420f0000000000160014d97a3c689275fb330c255f8185348bb92e636e5700000000"
+        ],
+        "tx": "0200000000010141ae1a06fb323f52373da81fb38fd33c3b4fac2b307706faf4f5cfae884c463b0100000000fdffffff012823000000000000160014da99c23725fdc7092b78f6303bcfb8e4667bac7802483045022100fa34ed3caa0c83bd8907b67414e8ca1330e959fa7052226f569869d10e94e09902205b2fc65c738d852cb8b4b1ad4d3d55ae1863c55ef075e8d9a280d89fd9f792b00121037eca8beae278e2622a0c83855e1312de7a9bf25067aaff920f55b93151c9c7ad00000000"
+      },
+      "expected": {
+        "caveats": [
+          "address_not_checked",
+          "txid_not_checked",
+          "verifier_not_checked"
+        ],
+        "failed_step": "check_secret",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "forged-secret-on-unpayable",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"1f120ae290ef0099676e5551944d688e7b0c1709a9db63778ded329ebd2b65b9\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"not_paid\",\n  \"shared_secret\": \"02e23b62b50f384d53fe9091d1b24cce4eb8f0c32d4b3cd592d3ece0c42ed212e1\",\n  \"not_payable\": \"no_taproot_outputs\",\n  \"outputs\": []\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A genuine secret and proof, with a false \"cannot be paid\".",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000e9338d59bc9086fd015abb9bc406f1cc2a222ec2c47226b10acf5622c2a04455803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [
+          "address_not_checked",
+          "txid_not_checked",
+          "verifier_not_checked"
+        ],
+        "failed_step": "check_secret",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "forged-not-payable-with-secret",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"56dc9b0d71a7c5db762286f9f6c8f207e92590c5c97d9a0b55d16833563d88488fb301111ae37cb87ebe6349bb64594e540314b1b5b3d76aa09d71d5154b07c8\",\n  \"not_payable\": \"no_eligible_inputs\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "6970b46539d55c47b40540b0ad278ebadf1cb6b0ac31bd24a90eb33216d0e705",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "k = 7 with two taproot outputs: at least 256 slots are scanned.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000732f09c18beb6e63a0d24b6f142a0dce7cd460fd4b427ae364ee21f4d6d9bab1803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "0200000001a029050d250bb4352bda3a7a7581f88e02d4a719789a4aa153ace8862e9327a60000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "02000000000101f775612fb8c75c25d6f77dfe3150bb5e42917c8de4c5ba473074850ae7defd5a0100000000fdffffff02e803000000000000225120798fb1c4ce6b2dc8c29400c14a5cb24c9047693927c669c056b7f28d4b7f5b0c401f000000000000225120f52ce68173048a87190adf55822970511ade38c9c643c6b5aa271b328d23655a0140e895bda01c922848fe7970c6c26c9a24e6aa7bf54912be6cef9c175423d9992413d046b1b9c378e261b67f7969e4ec9e846e528e15534efdcef7402d24cdd23500000000"
+      },
+      "expected": {
+        "caveats": [],
+        "outputs": [
+          [
+            1,
+            7,
+            8000
+          ]
+        ],
+        "timestamp": "absent",
+        "verdict": "PAID_PROVEN"
+      },
+      "name": "payment-at-high-k",
+      "policy": {
+        "code_known_before_payment": true,
+        "expected_address": "tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7",
+        "expected_txid": "2dda82f5ddec9d7dcbf86f6f6f0d00301840dd996ffb3f1af3fe06b5967bd054",
+        "expected_verifier": "Acme Auditors",
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"2dda82f5ddec9d7dcbf86f6f6f0d00301840dd996ffb3f1af3fe06b5967bd054\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"025cb2436ef843d6503bb3f12f0d2aa750d0aba9d0a6f2ce06538129066efbac70\",\n  \"dleq_proof\": \"56460c808cc6e8de85b5ca47b72f3f2f2040dd5f438031946ea6d3ee9c02b5d2b5fcf5ab14ad35500cc732797e40feef1845ab809c2149307271fda3dd3d81b2\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 7,\n      \"amount_sats\": 8000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "ac33d6a0ff38970681a0c9497a9ac9c0e43f8e6497476fbde6a386c7d54c115f",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A Bitcoin attestation on a 33-byte message.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000e9338d59bc9086fd015abb9bc406f1cc2a222ec2c47226b10acf5622c2a04455803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000016d01502dc6cb7172fee4588f25277a29966616fe470c32586fb4f6dcad9da3940000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000"
+        ],
+        "tx": "020000000001016b8f8971e460c3f0d777a796330607f5d65491d5c34e7b08bde0d9d1cd4779b30100000000fdffffff023930000000000000225120319f4ebb72115b98ebc1247d554b77d55437f3624b6bd1f862e28ba139a685d0409c0000000000002251206455b47f7d827fb890eb009ea913c82b13537a27b63423ca2f0b1b6f4edcbb8201400cc3ea9e4afe6c66f56a6ac37ed697d6a664738b33975b618015b9e31bbd488a47be67580940b3d54f764bdb820c65f42251d1246301021e83195c2b6c5f8c1300000000"
+      },
+      "expected": {
+        "caveats": [
+          "address_not_checked",
+          "txid_not_checked",
+          "verifier_not_checked"
+        ],
+        "failed_step": "check_timestamp",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "timestamp-short-message",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"e1d37e00fc7a37dd289a03f56b9c6b8a320cf888bf45d38c58bed7138cfb63d7\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0237ce11252be629a7f8ffd3dc7e93f86fd42470942adf88730db7c93916f200e6\",\n  \"dleq_proof\": \"56dc9b0d71a7c5db762286f9f6c8f207e92590c5c97d9a0b55d16833563d88488fb301111ae37cb87ebe6349bb64594e540314b1b5b3d76aa09d71d5154b07c8\",\n  \"outputs\": [\n    {\n      \"vout\": 1,\n      \"k\": 0,\n      \"amount_sats\": 40000\n    }\n  ],\n  \"timestamp\": \"004f70656e54696d657374616d7073000050726f6f6600bf89e2e884e892940108fa482427be92bd026d7934f040219508021810e978063e2c03edca58b4de7eb9f001aa000588960d73d719010380ea30\"\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "5b32d3a369175909f83ee6eb1fb7a80235eb6a343b494b1e0bba9c3a31399e46",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A scriptSig added to a taproot key-path input; its signature still verifies.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000aa80058e8815676c4a5b37f308fdfbcfbe0f565c7c064300693e4c4e4c26fd3e803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000017f016ae1ff8ec3524c009b47323f962e6632ce7af709aa362a6ea051cad4f54b0000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000",
+          "0200000001455c8d14fb9654472a51ba133cd65377888e03423a0114e7c9f65b31be91724a0000000000ffffffff020903000000000000015140420f0000000000160014d97a3c689275fb330c255f8185348bb92e636e5700000000"
+        ],
+        "tx": "02000000000102a924aa41f2bda3a79e726b29293ac1ebbeaf034e69c61455af93fe4e01d802e2010000000151fdffffff30f71b7384d129e73b6925f65baa6dfa9d06a68c468d62f357aa517603762a320100000000fdffffff01581b0000000000002251209a84eb975d08b200666ae5f3737b4885e50d7470520a9738a8619f20bc20c5e301403403db271972480316fdc478d525140b56ecaa65694b5661345a5bd8ef616fe268f08434419f0b1148aa11f19bfe31acf8640256a7af1bb1ca4da24d2a3736d0024730440220262f17346c3a2daa3af8f46ce90869c1f87fdf1c6325fc29c98e897ea1f27a6b0220399eef2f48c5c156921f520216e42487e053c7246a7f06eeaf183622fdd3ab0e0121037eca8beae278e2622a0c83855e1312de7a9bf25067aaff920f55b93151c9c7ad00000000"
+      },
+      "expected": {
+        "caveats": [],
+        "failed_step": "authenticate_inputs",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "altered-taproot-scriptsig",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"657531c25456527bf6f014bd331fb8535f731cf87d606083dad492e1b6823d64\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0311c3f8f50007a67fda49dfd5a6d5a9fdd1ab0df6e486d7baf8d09aa987497b9e\",\n  \"dleq_proof\": \"216cdc3d7a37f868fee92f7545945cb49bb47710819973e6ab352b1e1cb61f74a1f7018c2e1551ae0f8b4798022216369aecc76f69dd4da90d9979e5e00c81ab\",\n  \"outputs\": [\n    {\n      \"vout\": 0,\n      \"k\": 0,\n      \"amount_sats\": 7000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "c8785216bc96213828736a2c69a910ef6f9c1909878e72c8163acc9e9e925cfa",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "Another key, validly signed, in place of the coin's.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "02000000000000000000000000000000000000000000000000000000000000000000000011dbdd3cc30185eb69c381df9ffd70fa8065464f40e7da586ec7949fe8fc1189803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "02000000017f016ae1ff8ec3524c009b47323f962e6632ce7af709aa362a6ea051cad4f54b0000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000",
+          "0200000001455c8d14fb9654472a51ba133cd65377888e03423a0114e7c9f65b31be91724a0000000000ffffffff020903000000000000015140420f0000000000160014d97a3c689275fb330c255f8185348bb92e636e5700000000"
+        ],
+        "tx": "02000000000102a924aa41f2bda3a79e726b29293ac1ebbeaf034e69c61455af93fe4e01d802e20100000000fdffffff30f71b7384d129e73b6925f65baa6dfa9d06a68c468d62f357aa517603762a320100000000fdffffff01581b0000000000002251209a84eb975d08b200666ae5f3737b4885e50d7470520a9738a8619f20bc20c5e301403403db271972480316fdc478d525140b56ecaa65694b5661345a5bd8ef616fe268f08434419f0b1148aa11f19bfe31acf8640256a7af1bb1ca4da24d2a3736d002483045022100ee1d0451adf55911559fe37cbaecdba53dd555cad570c74d8d4c1a4489e3899f02205a46380530165fc8be984e09ffe266ea2a7d58da55dd13722c48d8622c8fb420012102a3e3b17c8d3eca48f74b159bc2017ed906b2e67f687582ba83b36420eb660c4200000000"
+      },
+      "expected": {
+        "caveats": [],
+        "failed_step": "authenticate_inputs",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "altered-p2wpkh-key",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"657531c25456527bf6f014bd331fb8535f731cf87d606083dad492e1b6823d64\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"0311c3f8f50007a67fda49dfd5a6d5a9fdd1ab0df6e486d7baf8d09aa987497b9e\",\n  \"dleq_proof\": \"216cdc3d7a37f868fee92f7545945cb49bb47710819973e6ab352b1e1cb61f74a1f7018c2e1551ae0f8b4798022216369aecc76f69dd4da90d9979e5e00c81ab\",\n  \"outputs\": [\n    {\n      \"vout\": 0,\n      \"k\": 0,\n      \"amount_sats\": 7000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "6f792df429c259ebf49b2986836afa21063ec047c781c3a1ce904619d016e95c",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A redeem script for another key, validly signed, that the coin does not commit to.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000b454e243806aec68f4c94a53eee7306d850e5c115c3bd7752cf6f0607202481c803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "0200000001783564fe02f9580af779dbb2326feddfb4f4a33d094d73b5f6a6b9e664dd59e30000000000ffffffff020903000000000000015140420f00000000002251201b0481b03ef992c6407f14cdda8f80451e76f7a9c853b04cc6190f1fb8e266a900000000",
+          "020000000179f41ca8192e5ab256fbc9716ae766d238885d9598b970d17e123ae199dc128c0000000000ffffffff020903000000000000015140420f000000000017a914899aca4f81eb3707046ddf80b9a6e90a86dcd7a88700000000"
+        ],
+        "tx": "020000000001020d6ce058d1ee13d7d405cbbdba76e9b09d5b867b4d8ae20580bb14ea5fc4c1fb0100000000fdffffffdcdd22904a5bbee416db20a339c29ee2d5bfc09843c4d70e1e2d57b23d72b8a70100000017160014fc7d859b0180eb77c048e6acfb85ea8648cebcfcfdffffff01581b000000000000225120294418fef3726697173e8bb36f9bd0371537343fefd23d732864d4de615791a00140d6c6c58ec1eec45076a56b34eb08b6d1085752b063d161efb90fab0d0d7ee8d2cad72511f11337b0fba0b5e25ea1b8361afade5c353a0bbc05a9bb194c2584ea0248304502210094528de68eb3996bb73945666661034c323301f5312c7f6e06b22c6b1fa2991d02206a57fe14d8ea7252078129fe481250f6fc91f6598ebfbb09c192de1b7d987f5d012102a3e3b17c8d3eca48f74b159bc2017ed906b2e67f687582ba83b36420eb660c4200000000"
+      },
+      "expected": {
+        "caveats": [],
+        "failed_step": "authenticate_inputs",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "altered-p2sh-redeem-script",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"87b000ed78b91353354705104de5f0fa73748fb1acc55f7cf47603e722dda520\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"paid\",\n  \"shared_secret\": \"02bf8548ec4b49530a13a45949dc56184a65e2a5999e10e45fa5300cd356f0ad94\",\n  \"dleq_proof\": \"8e152e939b27b3c6aaad8f4aaf07a964a932a3ab1cf3ca8d96aec1e86292e2b4e94e8fc82f96a9bce54714991de6b4cdfeeb37ef7a9fd67db9b3ee67a661be4f\",\n  \"outputs\": [\n    {\n      \"vout\": 0,\n      \"k\": 0,\n      \"amount_sats\": 7000\n    }\n  ]\n}"
+    },
+    {
+      "anchor": {
+        "block_hash": "6ef0bc6bcfdf647c0892186b28df4b51405c170f148f9c0a96b3c9b79d38729e",
+        "height": 900000,
+        "network": "signet",
+        "tip_height": 900005
+      },
+      "bitcoin_headers": {},
+      "description": "A control block that does not commit to the coin's key.",
+      "evidence": {
+        "block": {
+          "branch": [
+            "babb95b7a797b2e17dbc71c7b49dce0c15687d7704c03a4394fdeb40eaadc31c",
+            "55766b905b9b12c5b1ea831fa5ffb90e1cdf3941230d52c7bce2eb38bc83be4b",
+            "32164a486cfb2bee71734f331909162839be1ee470ad33089f4918e21b1d8672"
+          ],
+          "header": "020000000000000000000000000000000000000000000000000000000000000000000000e096865959c799671cdf827cdade873cd9e1cfad0fc69d85e6556adb41adf448803bb16affff7f2000000000",
+          "height": 900000,
+          "index": 2
+        },
+        "network": "signet",
+        "parents": [
+          "020000000143661832df7c777c1fe5e9556cab41615412335553aa8ec96162d8ecee47e09e0000000000ffffffff020903000000000000015140420f0000000000225120a404e644e9784442ae8fd6f189c388b5fe4f88575794e2069dd8e8d51f0c9a8400000000"
+        ],
+        "tx": "0200000000010106e23b2b39ee44c24e2339d5a4819e449eb1de242a27a48884f574b82198847a0100000000fdffffff012823000000000000225120fde00cd0ac9b0d3610e9cd87ec101fe904408baa91af1bc527d96464ee49867202015141c12cee154fb71c08c0bde67deb2269d117394f3e53eb480696e65e19893151bdf3111111111111111111111111111111111111111111111111111111111111111100000000"
+      },
+      "expected": {
+        "caveats": [],
+        "failed_step": "authenticate_inputs",
+        "outputs": [],
+        "timestamp": "absent",
+        "verdict": "INVALID"
+      },
+      "name": "altered-script-path-commitment",
+      "policy": {
+        "code_known_before_payment": false,
+        "min_confirmations": 1,
+        "min_gap_blocks": 144,
+        "min_gap_secs": 86400
+      },
+      "receipt": "{\n  \"version\": \"silent-receipts/v1\",\n  \"network\": \"signet\",\n  \"prover\": \"receiver\",\n  \"address\": \"tsp1qqv50cmqyvgkcad7u24zvrqqrxz38m8e7p7m8pl8c34chy58vzmlk7qhz8d3t2recf4flayy36xeyenjwhrcvxt2t8n2e95lvurzza5sjuyxj6lv7\",\n  \"txid\": \"a4728f3bffbe4791c17324b54cad1da7ddc36d96e02ccec1c981a92a653ee663\",\n  \"verifier\": \"Acme Auditors\",\n  \"claim\": \"not_paid\",\n  \"shared_secret\": \"02c782996cb3235a2af2dfb3ceb66d7bb62cb432bd4951495119249305add48b06\",\n  \"dleq_proof\": \"7619d957f30a72f66f5290693040e447646ac705fac62a6bd360b642f3d60ab31caba7749544b42d865d04fcb3125c69995eea4adb8634a6833b3a4e123aeb18\",\n  \"outputs\": []\n}"
     }
   ],
   "comment": "Generated by `cargo run -p silent-receipts-testkit --bin spec-vectors`. See spec/SPEC.md.",
