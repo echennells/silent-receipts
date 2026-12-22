@@ -1,25 +1,28 @@
-[package]
-name = "silent-receipts"
-version = "0.1.0"
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/chain", "crates/cli", "crates/testkit"]
+
+[workspace.package]
+version = "0.2.0"
 edition = "2021"
-rust-version = "1.75"
-description = "Receipts for Bitcoin silent payments (BIP352): prove one payment - or one non-payment - to one chosen verifier, without revealing your scan key."
+rust-version = "1.85"
 license = "MIT"
 repository = "https://github.com/echennells/silent-receipts"
 
-[[bin]]
-name = "receipt"
-path = "src/main.rs"
-
-[dependencies]
-# The crypto core: bitcoindevkit's silent payments toolkit, pinned to a commit.
-# bdk_sp re-exports `bitcoin` (0.32.x) - never add a top-level bitcoin dep here.
-bdk_sp = { git = "https://github.com/bitcoindevkit/bdk-sp", rev = "71ebdef2a42be50de53637defed07be77f9a9c4e" }
-# BIP374 DLEQ proofs - standalone workspace member of the same repo, not re-exported by bdk_sp.
-dleq = { git = "https://github.com/bitcoindevkit/bdk-sp", rev = "71ebdef2a42be50de53637defed07be77f9a9c4e" }
+[workspace.dependencies]
+silent-receipts = { version = "0.2.0", path = "crates/core" }
+silent-receipts-chain = { version = "0.2.0", path = "crates/chain" }
+silent-receipts-testkit = { path = "crates/testkit" }
+# bdk_sp re-exports `bitcoin` (0.32.x): use that one, never a second copy.
+bdk_sp = "0.2.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 hex = "0.4"
+ureq = { version = "3.6", default-features = false, features = ["rustls"] }
 
 [profile.release]
+opt-level = 2
+
+# The test suites do a lot of curve arithmetic; unoptimised libsecp is ~10x slower.
+[profile.dev.package."*"]
 opt-level = 2
