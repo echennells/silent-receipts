@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 R = os.environ.get("RECEIPT_BIN", "./receipt")
-BD = os.environ.get("BUNDLE_DIR", "data/bundles")
+BD = os.environ.get("RECEIPT_DIR", "data/receipts")
 CACHE = os.environ.get("CACHE_DIR", "data/cache")
 RECEIPT = os.path.join(BD, "auditor-receipt.json")
 BACKUP = RECEIPT + ".orig"
@@ -25,14 +25,16 @@ BOLD = "\033[1m"
 STAMP = {
     "PAID_PROVEN": (G, "✔ PAYMENT PROVEN"),
     "NOT_PAID_PROVEN": (B, "✘ NOTHING RECEIVED — PROVEN"),
-    "INVALID": (Y, "⚠ REJECTED — INVALID PROOF"),
+    "PAID_CODE_UNVERIFIED": (Y, "? PAID — CODE NOT SHOWN GENUINE"),
+    "UNCONFIRMED": (Y, "… NOT CONFIRMED YET"),
+    "INVALID": (Y, "⚠ REJECTED — INVALID"),
 }
 
 
 def verify(path):
-    p = subprocess.run([R, "verify", "--bundle", path, "--cache", CACHE],
+    p = subprocess.run([R, "verify", "--receipt", path, "--cache", CACHE],
                        capture_output=True, text=True)
-    if p.returncode != 0:
+    if p.returncode not in (0, 3):  # 3: a verdict other than proven
         print(Y + "verifier error: " + p.stderr.strip() + X)
         return
     v = json.loads(p.stdout)
@@ -44,7 +46,9 @@ def verify(path):
     for o in v.get("outputs", []):
         own = "  · spend key proven (ownership)" if o.get("spend_sig") == "valid" else ""
         print(f"   output {o['vout']}: {G}{o['amount_sats']:,} sats{X}{own}")
-    print(D + f"   issued to: {v['verifier']}" + X)
+    print(D + f"   issued to: {v['verifier']} · by the {v.get('prover')}" + X)
+    for c in v.get("caveats", []):
+        print(Y + f"   ! {c['code']}" + X + D + f" — {c['text'][:76]}" + X)
     for s in v["steps"]:
         mark = (G + "✓" + X) if s["ok"] else (Y + "✗" + X)
         print(f"   {mark} {s['step']}" + D + f" — {s['detail'][:76]}" + X)
@@ -75,13 +79,15 @@ def mint():
     name = input("   address the receipt to whom? ").strip() or "a judge"
     txid = json.load(open(BACKUP if os.path.exists(BACKUP) else RECEIPT))["txid"]
     out = os.path.join(BD, "live-receipt-cli.json")
-    p = subprocess.run([R, "prove", "--txid", txid, "--verifier", name, "--own",
+    stamp = "data/ots/artifacts/address.txt.ots"
+    extra = ["--timestamp", stamp] if os.path.exists(stamp) else []
+    p = subprocess.run([R, "prove", "--txid", txid, "--verifier", name, "--own", *extra,
                         "--cache", CACHE, "--out", out],
                        capture_output=True, text=True)
     if p.returncode != 0:
         print(Y + "   " + p.stderr.strip()[:200] + X)
         return
-    print(G + f"\n   minted, cryptographically bound to '{name}' — replay-proof" + X)
+    print(G + f"\n   issued to '{name}': the name is bound by the proof" + X)
     verify(out)
 
 
@@ -96,6 +102,7 @@ def main():
  {Y}3{X}) verify the sender's forged receipt {D}expect: ⚠ REJECTED{X}
  {Y}4{X}) TAMPER the payment receipt        {D}flip one hex digit, in place{X}
  {Y}5{X}) verify the fake tour              {D}expect: ⚠ REJECTED at the DLEQ{X}
+ {G}8{X}) verify the sender's receipt       {D}expect: ✔ or ? (name the code to settle it){X}
  {G}6{X}) restore the tampered receipt
  {G}7{X}) mint a fresh receipt addressed to someone
  q) quit {D}(auto-restores){X}
@@ -118,6 +125,8 @@ def main():
             restore()
         elif c == "7":
             mint()
+        elif c == "8":
+            verify(os.path.join(BD, "sender-receipt.json"))
         elif c == "q":
             restore()
             print("bye")

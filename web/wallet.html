@@ -63,159 +63,203 @@
 <body>
 <main>
   <h1>TESTING <em>WALLET</em></h1>
-  <p class="sub">A throwaway signet sender, so the demo can pay itself. Fund it from any signet
-  faucet; one button then makes a real BIP352 silent payment to the demo's published code and
-  mints every remaining receipt automatically.</p>
+  <p class="sub">A throwaway signet sender, so the demo can pay itself. It spends real
+  (signet) coins with keys kept on this server, so it needs the demo password.</p>
 
+  <section class="panel" id="login">
+    <h2>Log in</h2>
+    <form id="loginform">
+      <input type="password" id="password" autocomplete="current-password" placeholder="demo password"
+        style="font:inherit; width:100%; padding:.5rem; border-radius:6px; border:1px solid #333">
+      <button class="send" type="submit" style="margin-top:.6rem">LOG IN</button>
+    </form>
+    <div class="err" id="loginerr"></div>
+  </section>
+
+  <div id="wallet" style="display:none">
   <section class="panel">
     <h2>1 · Fund this signet address (tap to copy)</h2>
     <div class="addr" id="addr" title="tap to copy">loading…<small id="copyhint">tap to copy ·
     get coins at signetfaucet.com</small></div>
     <div class="stat" id="balance">balance: checking…</div>
-    <div class="hintline">Faucet: <a href="https://signetfaucet.com" target="_blank" rel="noopener">signetfaucet.com</a>
-    — paste the address, coins arrive in the next block (~10 min, often faster in mempool).</div>
+    <div class="hintline">Change goes to a fresh address each time, so payments are not linked
+    through a reused key. The balance counts all of them.</div>
   </section>
 
   <section class="panel">
-    <h2>2 · Send the silent payment</h2>
-    <div class="hintline" id="target">to: …</div>
-    <button class="send" id="send" disabled>WAITING FOR FUNDS…</button>
+    <h2>2 · Fresh demo, stage one: a new code, timestamped</h2>
+    <div class="hintline">Returns the last demo payment to this wallet, archives the current
+    identity and receipts, makes a new <b>tsp1…</b> code, and timestamps it with
+    OpenTimestamps. A receipt only proves a payment to a code that is older than the
+    payment, so the code cannot be paid until its timestamp is in a Bitcoin block and has
+    aged.</div>
+    <button class="send" id="newcode">NEW CODE</button>
+    <div class="err" id="ncerr"></div>
+    <div class="hintline" id="ncok"></div>
+  </section>
+
+  <section class="panel">
+    <h2>3 · Stage two: pay the code</h2>
+    <div class="hintline" id="stage">…</div>
+    <button class="send" id="pay" disabled>WAITING</button>
+    <div class="err" id="payerr"></div>
+    <div class="hintline">Receipts are issued when the payment confirms (about ten minutes):
+    provers refuse unconfirmed transactions.</div>
+  </section>
+
+  <section class="panel">
+    <h2>4 · Live payment</h2>
+    <div class="hintline">Pays the current code again. Its receipt, issued to "the room",
+    appears as an extra exhibit once it confirms.</div>
+    <button class="send" id="send" disabled>SEND A SILENT PAYMENT</button>
     <div class="err" id="err"></div>
-  </section>
-
-  <section class="panel">
-    <h2>3 · Fresh demo — new identity, same sats</h2>
-    <div class="hintline">Archives the current story, mints a brand-new <b>tsp1…</b> code,
-    timestamps it, pays it ~5,000 sats from this wallet (recycling the previous demo's payment
-    back first), and rebuilds all five story buttons against the new identity. Costs ~800 sats
-    of fees per cycle — no faucet needed, ever.</div>
-    <button class="send" id="newdemo" style="background: var(--brass); color: #1A2030;">
-      🔄 NEW FRESH DEMO</button>
-    <div class="err" id="nderr"></div>
-    <div class="hintline" id="ndok"></div>
-  </section>
-
-  <section class="panel result" id="result">
-    <h2>Payment sent — demo complete</h2>
     <div class="txid" id="txid"></div>
-    <div class="hintline">
-      <a id="explorer" href="#" target="_blank" rel="noopener">view on mempool.space</a> ·
-      <a href="./">open the demo — the green buttons are live →</a>
-    </div>
   </section>
 
   <footer><a href="./">← back to the demo</a> ·
-  <a href="#" id="reset">reset demo</a>
-  <span style="opacity:.7">(clears live-send exhibits only — funds and story buttons untouched)</span></footer>
-
-  <script>
-  document.getElementById("reset").onclick = async (e) => {
-    e.preventDefault();
-    await fetch("wallet/reset", { method: "POST" });
-    location.reload();
-  };
-  </script>
+  <a href="#" id="reset">remove live exhibits</a> ·
+  <a href="#" id="logout">log out</a></footer>
+  </div>
 </main>
 
 <script>
 let st = null;
+let csrf = null;
 let busy = false;
 
-function short(s, n = 14) { return s && s.length > 2 * n ? s.slice(0, n) + "…" + s.slice(-n) : s; }
+function short(s, n = 14) { s = String(s || ""); return s.length > 2 * n ? s.slice(0, n) + "…" + s.slice(-n) : s; }
+function $(id) { return document.getElementById(id); }
+
+async function api(path, body) {
+  const opts = body === undefined ? {} : {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf || "" },
+    body: JSON.stringify(body),
+  };
+  const res = await fetch(path, opts);
+  const json = await res.json();
+  if (res.status === 401) { showLogin(); throw new Error("log in first"); }
+  if (json.error) throw new Error(json.error);
+  return json;
+}
+
+function showLogin() {
+  $("login").style.display = "block";
+  $("wallet").style.display = "none";
+}
+
+$("loginform").onsubmit = async (e) => {
+  e.preventDefault();
+  $("loginerr").textContent = "";
+  try {
+    const res = await fetch("wallet/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: $("password").value }),
+    });
+    const json = await res.json();
+    if (json.error) throw new Error(json.error);
+    csrf = json.csrf;
+    $("password").value = "";
+    poll();
+  } catch (err) {
+    $("loginerr").textContent = err.message;
+  }
+};
+
+function minutes(secs) {
+  const m = Math.ceil(secs / 60);
+  return m >= 90 ? `${Math.ceil(m / 60)} h` : `${m} min`;
+}
 
 async function poll() {
   if (busy) return;
   try {
-    st = await (await fetch("wallet/status")).json();
-    if (st.error && !st.address) throw new Error(st.error);
-    document.getElementById("addr").childNodes[0].textContent = st.address;
-    document.getElementById("target").textContent = "to: " + short(st.to_code || "?", 18) +
-      " (the demo's published code)";
-    const btn = document.getElementById("send");
-    if (st.sent) {
-      showSent(st.sent);
-    } else if ((st.balance_sats || 0) > 2000) {
-      document.getElementById("balance").innerHTML =
-        `balance: <b>${st.balance_sats.toLocaleString("en-US")}</b> sats · funded ✓`;
-      btn.disabled = false;
-      btn.textContent = "SEND A SILENT PAYMENT";
+    st = await api("wallet/status");
+    csrf = st.csrf;
+    $("login").style.display = "none";
+    $("wallet").style.display = "block";
+    $("addr").childNodes[0].textContent = st.address;
+    $("balance").textContent = st.error ? st.error :
+      `balance: ${(st.balance_sats || 0).toLocaleString("en-US")} sats in ${st.coins} coin(s)`;
+    const s = st.state || {};
+    const pay = $("pay");
+    pay.disabled = true;
+    if (s.stage === "stamped" && !s.stamp_time) {
+      $("stage").textContent = `Code ${short(s.code)} is timestamped; waiting for the stamp to reach a Bitcoin block (usually within a few hours).`;
+      pay.textContent = "WAITING FOR BITCOIN";
+    } else if (s.stage === "stamped") {
+      const wait = st.pay_after - Date.now() / 1000;
+      $("stage").textContent = `Stamp in Bitcoin block ${s.stamp_height}. ` + (wait > 0
+        ? `It must age ${minutes(st.pay_gap_secs)} before the payment: ${minutes(wait)} to go.`
+        : "Old enough: pay it.");
+      pay.disabled = wait > 0;
+      pay.textContent = wait > 0 ? "WAITING FOR THE TIMESTAMP TO AGE" : "PAY THE NEW CODE";
+    } else if (s.stage === "paid") {
+      const waiting = (st.queue || []).length;
+      $("stage").textContent = `Paid ${s.amount_sats} sats in ${short(s.txid, 8)}. ` +
+        (waiting ? "Receipts are issued when it confirms." : "Receipts issued.");
+      pay.textContent = "PAID";
     } else {
-      document.getElementById("balance").innerHTML =
-        `balance: <b>${(st.balance_sats || 0).toLocaleString("en-US")}</b> sats — waiting for the faucet…`;
-      btn.disabled = true;
-      btn.textContent = "WAITING FOR FUNDS…";
+      $("stage").textContent = "Start with stage one.";
+      pay.textContent = "WAITING";
     }
+    $("send").disabled = s.stage !== "paid";
   } catch (e) {
-    document.getElementById("balance").textContent = "status error: " + e.message;
+    if (e.message !== "log in first") $("balance").textContent = "status error: " + e.message;
   }
 }
 
-function showSent(s) {
-  const btn = document.getElementById("send");
-  btn.textContent = "SEND ANOTHER — LIVE";
-  const r = document.getElementById("result");
-  r.style.display = "block";
-  document.getElementById("txid").textContent = s.txid;
-  document.getElementById("explorer").href =
-    "https://mempool.space/signet/tx/" + s.txid;
-}
-
-document.getElementById("addr").onclick = () => {
+$("addr").onclick = () => {
   if (st && st.address) {
     navigator.clipboard.writeText(st.address);
-    document.getElementById("copyhint").textContent = "copied ✓";
-    setTimeout(() => document.getElementById("copyhint").textContent =
-      "tap to copy · get coins at signetfaucet.com", 1600);
+    $("copyhint").textContent = "copied ✓";
+    setTimeout(() => $("copyhint").textContent = "tap to copy · get coins at signetfaucet.com", 1600);
   }
 };
 
-document.getElementById("send").onclick = async () => {
-  busy = true;
-  const btn = document.getElementById("send");
-  btn.disabled = true;
-  btn.textContent = "DERIVING · SIGNING · BROADCASTING · MINTING RECEIPTS…";
-  document.getElementById("err").textContent = "";
-  try {
-    const res = await (await fetch("wallet/send", { method: "POST" })).json();
-    if (res.error) throw new Error(res.error);
-    showSent(res);
-  } catch (e) {
-    document.getElementById("err").textContent = e.message;
-    btn.disabled = false;
-    btn.textContent = "RETRY — SEND 21,000 SATS";
-  } finally {
-    busy = false;
-  }
-};
+function action(button, path, errBox, busyText, done) {
+  $(button).onclick = async () => {
+    busy = true;
+    const btn = $(button);
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = busyText;
+    $(errBox).textContent = "";
+    try {
+      done(await api(path, {}));
+    } catch (e) {
+      $(errBox).textContent = e.message;
+    } finally {
+      btn.textContent = label;
+      btn.disabled = false;
+      busy = false;
+      poll();
+    }
+  };
+}
 
-document.getElementById("newdemo").onclick = async () => {
-  busy = true;
-  const btn = document.getElementById("newdemo");
-  btn.disabled = true;
-  btn.textContent = "RECYCLING · NEW CODE · TIMESTAMPING · PAYING · MINTING…";
-  document.getElementById("nderr").textContent = "";
-  document.getElementById("ndok").textContent = "";
-  try {
-    const res = await (await fetch("wallet/newdemo", { method: "POST" })).json();
-    if (res.error) throw new Error(res.error);
-    document.getElementById("ndok").innerHTML =
-      `fresh demo ready ✓ new code ${short(res.new_code, 14)} paid ` +
-      `${res.amount_sats.toLocaleString("en-US")} sats in tx ${short(res.txid, 8)} — ` +
-      `<a href="./">open the demo →</a>`;
-    btn.textContent = "🔄 NEW FRESH DEMO";
-    btn.disabled = false;
-  } catch (e) {
-    document.getElementById("nderr").textContent = e.message;
-    btn.textContent = "🔄 RETRY — NEW FRESH DEMO";
-    btn.disabled = false;
-  } finally {
-    busy = false;
-    poll();
-  }
+action("newcode", "wallet/newcode", "ncerr", "RECYCLING · NEW CODE · TIMESTAMPING…", res => {
+  $("ncok").textContent = `new code ${short(res.code)} timestamped. ` + (res.log || []).join(" · ");
+});
+action("pay", "wallet/pay", "payerr", "SIGNING · BROADCASTING…", res => {
+  $("stage").textContent = `paid ${res.amount_sats} sats in ${short(res.txid, 8)}`;
+});
+action("send", "wallet/send", "err", "SIGNING · BROADCASTING…", res => {
+  $("txid").textContent = res.txid;
+});
+
+$("reset").onclick = async (e) => {
+  e.preventDefault();
+  try { await api("wallet/reset", {}); } catch (err) { $("err").textContent = err.message; }
+};
+$("logout").onclick = async (e) => {
+  e.preventDefault();
+  try { await api("wallet/logout", {}); } finally { csrf = null; showLogin(); }
 };
 
 poll();
-setInterval(poll, 8000);
+setInterval(poll, 15000);
 </script>
 </body>
 </html>

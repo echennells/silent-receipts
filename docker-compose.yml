@@ -2,13 +2,17 @@ services:
   receipts:
     build: .
     ports:
-      - "8552:8552"
+      # Local only. Put a TLS proxy in front (and set COOKIE_SECURE=1) to publish it.
+      - "127.0.0.1:8552:8552"
+    environment:
+      # The testing wallet is off unless this is set.
+      - DEMO_PASSWORD
     volumes:
-      # keys, cached txs, and bundles live outside the image (and outside git)
+      # Keys, chain data and receipts live outside the image, and outside git.
       - ./data:/app/data
-    # GUI: http://localhost:8552
+    # Demo: http://localhost:8552
     # CLI examples:
-    #   docker compose run --rm receipts receipt keygen --network signet
-    #   docker compose run --rm receipts scripts/fetch_tx.sh <txid> signet
-    #   docker compose run --rm receipts receipt prove --txid <txid> --verifier judge --own
-    #   docker compose run --rm receipts receipt verify --bundle data/bundles/<file>.json
+    #   docker compose run --rm receipts receipt keygen --network signet --out data/keys.json
+    #   docker compose run --rm receipts receipt fetch --txid <txid> --network signet
+    #   docker compose run --rm receipts receipt prove --txid <txid> --verifier "Acme Auditors" --own
+    #   docker compose run --rm receipts receipt verify --receipt data/receipts/<file>.json

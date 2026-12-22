@@ -6,7 +6,7 @@
 # turns that assumption into an artifact.
 #
 # Everything after that is tribute:
-#   pass 1: the address, every receipt bundle, the README, the source, the
+#   pass 1: the address, every receipt, the README, the specification, the
 #           binary, the web page, the server, and this script itself
 #   pass 2: every timestamp proof produced by pass 1  (the proofs of the proofs)
 #
@@ -39,12 +39,12 @@ copy_in() {
 }
 copy_in "$ROOT/README.md"
 copy_in "$ROOT/Cargo.toml"
-copy_in "$ROOT/src/main.rs"
+copy_in "$ROOT/spec/SPEC.md"
 copy_in "$ROOT/web/index.html"
 copy_in "$ROOT/web/serve.py"
 copy_in "$ROOT/receipt"
 copy_in "$ROOT/scripts/ots_everything.sh"          # yes, this script stamps itself
-for b in "$ROOT"/data/bundles/*.json; do copy_in "$b"; done
+for b in "$ROOT"/data/receipts/*.json; do copy_in "$b"; done
 
 to_stamp=()
 for f in "$ART"/*; do
