@@ -1,0 +1,8 @@
+{
+  "network": "signet",
+  "height": 314452,
+  "block_hash": "00000014017e95074bf28bd32004285d00505f9f0ede21bc79b7cf3987c671cf",
+  "tip_height": 336319,
+  "source": "https://mempool.space/signet/api",
+  "fetched_at": 1797963795
+}

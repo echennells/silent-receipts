@@ -1,0 +1,17 @@
+[package]
+name = "silent-receipts"
+description = "Receipts for Bitcoin silent payments (BIP352): prove what one transaction paid a silent payment code, without revealing the scan key."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+bdk_sp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+silent-receipts-testkit.workspace = true

@@ -19,6 +19,7 @@
     --ok:    #2E7D52;      /* stamp: paid */
     --none:  #33517E;      /* stamp: verified not-paid */
     --void:  #B3403A;      /* stamp: rejected */
+    --wait:  #9A6B1F;      /* stamp: not settled yet */
     --defense: #4C6EA8;    /* exhibit stripe: the defense */
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -143,6 +144,11 @@
   .stamp.ok   { color: var(--ok);   border-color: var(--ok); }
   .stamp.none { color: var(--none); border-color: var(--none); }
   .stamp.void { color: var(--void); border-color: var(--void); }
+  .stamp.wait { color: var(--wait); border-color: var(--wait); }
+  .caveats { list-style: none; margin-top: .8rem; font-size: .74rem; color: var(--paper-ink); }
+  .caveats li { border-left: 3px solid var(--wait); padding: .2rem .5rem; margin-top: .35rem;
+    background: rgba(154,107,31,.08); }
+  .caveats li b { display: block; font-size: .68rem; letter-spacing: .08em; color: var(--wait); }
   @keyframes thunk {
     0% { transform: rotate(-2deg) scale(1.6); opacity: 0; }
     60% { transform: rotate(-2deg) scale(.96); opacity: 1; }
@@ -212,13 +218,13 @@
     <span class="net">BIP352 · SIGNET</span>
   </div>
   <p class="tagline">Silent payments make money invisible — and invisible money is easy to lie
-  about. This console settles one transaction at a time: a receipt, or a proven
-  &ldquo;nothing arrived,&rdquo; without the scan key ever moving.</p>
+  about. This console settles one transaction at a time: a receipt issued to a named
+  verifier, or a proven &ldquo;nothing arrived,&rdquo; without the scan key ever moving.</p>
 </header>
 
 <div class="row">
   <section class="panel" aria-label="Scenarios">
-    <h2>Three stories — press one to run the verifier</h2>
+    <h2>Four stories — press one to run the verifier</h2>
     <div id="identity" style="font-size:.76rem; color:var(--dim); border:1px dashed var(--ink-2);
       border-radius:8px; padding:.55rem .7rem; margin-bottom:1rem; word-break:break-all;
       line-height:1.5;"></div>
@@ -227,17 +233,24 @@
 
   <section class="panel" aria-label="Verification">
     <h2>Verification</h2>
+    <label style="display:block; margin-bottom:.8rem; font-size:.8rem; color:var(--dim)">I am
+      (optional; the receipt must be issued to this name):
+      <input id="me" maxlength="256" placeholder="accountant"
+      style="font:inherit; background:var(--ink-0); color:var(--text);
+      border:1px solid var(--ink-2); border-radius:6px; padding:.2rem .4rem"></label>
     <div class="empty" id="hint">
-      Each button is a real receipt bundle on disk. Pressing it runs the actual verifier —
-      live, right then — against cached chain data: it re-derives every slot in the
-      transaction where a payment to the code could exist, using <b>public data only</b>.
-      No node, no keys, no trust in whoever handed over the bundle.
+      Each button is a real receipt on disk. Pressing it runs the actual verifier, right
+      then. It checks the transaction against the signet chain as mempool.space serves it,
+      looks up every coin it spends, and re-derives every output where a payment to the
+      code could be, using <b>public data only</b>. No keys, and no trust in whoever
+      handed over the receipt.
     </div>
     <div id="verdict">
       <div class="slip">
-        <div class="slip-head">Silent receipt · one transaction · scan key stays home</div>
+        <div class="slip-head">Silent receipt · one input set · scan key stays home</div>
         <div class="stamp" id="stamp"></div>
         <div class="ledger" id="ledger"></div>
+        <ul class="caveats" id="caveats"></ul>
         <div class="fineprint" id="scope"></div>
       </div>
       <div class="trace">
@@ -250,7 +263,9 @@
 
 <footer>
   One primitive, four sentences: <i>I was paid</i> / <i>it paid me nothing</i> (receiver) ·
-  <i>I paid you</i> / <i>I did not pay that</i> (sender — future work).
+  <i>I paid you</i> / <i>I did not pay that</i> (sender; the last is refused by default,
+  because a related code could turn it into someone else's secret).
+  Specification: <a href="https://github.com/echennells/silent-receipts/blob/main/spec/SPEC.md">spec/SPEC.md</a>.
   Crypto core: <a href="https://github.com/bitcoindevkit/bdk-sp">bdk-sp</a>.
   Source: <a href="https://github.com/echennells/silent-receipts">echennells/silent-receipts</a>.
   Demo sender: <a href="wallet">testing wallet</a>.
@@ -258,21 +273,40 @@
 
 <script>
 const STAMP = {
-  PAID_PROVEN:     { text: "✔ Payment proven",             cls: "ok"   },
-  NOT_PAID_PROVEN: { text: "✘ Nothing received — proven",  cls: "none" },
-  INVALID:         { text: "⚠ Rejected — invalid proof",   cls: "void" },
+  PAID_PROVEN:          { text: "✔ Payment proven",                   cls: "ok"   },
+  NOT_PAID_PROVEN:      { text: "✘ Nothing received — proven",        cls: "none" },
+  PAID_CODE_UNVERIFIED: { text: "? Paid — but is the code genuine?",  cls: "wait" },
+  UNCONFIRMED:          { text: "… Not confirmed yet",                cls: "wait" },
+  INVALID:              { text: "⚠ Rejected — invalid",               cls: "void" },
+};
+const TIMESTAMP = {
+  absent: "no timestamp",
+  pending: "timestamp not in Bitcoin yet",
+  header_missing: "Bitcoin header unavailable",
+  payment_unconfirmed: "payment not confirmed",
+  before_payment: "code stamped before the payment ✓",
+  too_close: "code stamped, but too close to the payment",
+  after_payment: "code stamped after the payment",
 };
 
-/* The demo's three stories. Each slot matches bundle files by name prefix; a slot
-   with no bundle yet renders as a dashed placeholder. */
+/* The demo's stories. Each slot matches receipt files by name prefix; a slot
+   with no receipt yet renders as a dashed placeholder. */
 const GROUPS = [
   { head: "The auditor case",
-    sub: "Prove one payment to a stranger — the scan key stays home.",
+    sub: "Prove one payment to a named verifier — the scan key never leaves.",
     slots: [
       { pre: "auditor", cls: "receipt-ok",
-        eyebrow: "One-transaction disclosure",
+        eyebrow: "Receiver's receipt",
         title: "“This payment went to me.”",
-        pending: "Awaiting the demo payment — appears the moment the code is paid." },
+        pending: "Appears once the demo payment confirms." },
+    ] },
+  { head: "The sender's receipt",
+    sub: "The payer proves the payment, with the receiver's help not needed.",
+    slots: [
+      { pre: "sender", cls: "receipt-ok",
+        eyebrow: "Sender's receipt",
+        title: "“I paid this code.”",
+        pending: "Appears once the demo payment confirms." },
     ] },
   { head: "Attack 1 — the fake payment claim",
     sub: "“I paid you — where’s my refund?” He never paid.",
@@ -290,18 +324,25 @@ const GROUPS = [
       { pre: "attack2-fake", cls: "evidence",
         eyebrow: "The fake tour",
         title: "“Nothing arrived” — doctored secret",
-        pending: "Awaiting the demo payment." },
+        pending: "Appears once the demo payment confirms." },
       { pre: "attack2", cls: "receipt-ok",
         eyebrow: "The honest receipt, compelled",
         title: "The payment, proven — denial busted",
-        pending: "Awaiting the demo payment." },
+        pending: "Appears once the demo payment confirms." },
     ] },
 ];
 
-function short(s, n = 12) { return s && s.length > 2 * n ? s.slice(0, n) + "…" + s.slice(-n) : s; }
-function sats(n) { return n.toLocaleString("en-US") + " sats"; }
+function short(s, n = 12) { s = String(s); return s.length > 2 * n ? s.slice(0, n) + "…" + s.slice(-n) : s; }
+function sats(n) { return Number(n).toLocaleString("en-US") + " sats"; }
+/* Everything shown comes from files anyone could have written: text nodes only. */
+function el(tag, cls, ...children) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  for (const c of children) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return e;
+}
 
-/* Assign each bundle to the slot with the longest matching filename prefix. */
+/* Assign each receipt to the slot with the longest matching filename prefix. */
 function assign(items) {
   const slots = GROUPS.flatMap(g => g.slots);
   const bySlot = new Map();
@@ -322,13 +363,12 @@ function assign(items) {
 }
 
 function exhibitButton(slot, b) {
-  const btn = document.createElement("button");
-  btn.className = "exhibit " + slot.cls;
+  const btn = el("button", "exhibit " + slot.cls,
+    el("span", "eyebrow", slot.eyebrow),
+    el("span", "title", slot.title),
+    el("span", "meta", `tx ${short(b.txid)}`, el("br"),
+       `→ ${short(b.address, 14)} · for ${b.verifier} · by the ${b.prover}`));
   btn.setAttribute("aria-pressed", "false");
-  btn.innerHTML =
-    `<span class="eyebrow">${slot.eyebrow}</span>` +
-    `<span class="title">${slot.title}</span>` +
-    `<span class="meta">tx ${short(b.txid)}<br>→ ${short(b.address, 14)} · for ${b.verifier}</span>`;
   btn.onclick = () => {
     document.querySelectorAll(".exhibit[aria-pressed]").forEach(x =>
       x.setAttribute("aria-pressed", "false"));
@@ -338,65 +378,56 @@ function exhibitButton(slot, b) {
   return btn;
 }
 
-async function loadBundles() {
-  const el = document.getElementById("bundles");
+async function loadReceipts() {
+  const box = document.getElementById("bundles");
   try {
-    const items = await (await fetch("bundles")).json();
+    const items = await (await fetch("receipts")).json();
     const paid = items.find(b => b.claim === "paid" && b.file.startsWith("auditor")) ||
                  items.find(b => b.claim === "paid");
     if (paid) {
-      document.getElementById("identity").innerHTML =
-        `<b style="color:var(--brass)">THIS DEMO'S IDENTITY</b> — receiver code ` +
-        `<b style="color:var(--text)">${short(paid.address, 16)}</b>, paid in tx ` +
-        `${short(paid.txid, 10)}. The 🔄 fresh-demo button mints a new one of everything.`;
+      document.getElementById("identity").replaceChildren(
+        el("b", "", "THIS DEMO'S IDENTITY"), " — receiver code ",
+        el("b", "", short(paid.address, 16)), `, paid in tx ${short(paid.txid, 10)}.`);
     }
     const { bySlot, leftovers } = assign(items);
-    el.innerHTML = "";
+    box.replaceChildren();
     for (const g of GROUPS) {
-      const gh = document.createElement("div");
-      gh.className = "ghead";
-      gh.innerHTML = `<h3>${g.head}</h3><p>${g.sub}</p>`;
-      el.appendChild(gh);
+      box.append(el("div", "ghead", el("h3", "", g.head), el("p", "", g.sub)));
       for (const slot of g.slots) {
         const matched = bySlot.get(slot.pre) || [];
         if (matched.length) {
-          for (const b of matched) el.appendChild(exhibitButton(slot, b));
+          for (const b of matched) box.append(exhibitButton(slot, b));
         } else if (slot.pending) {
-          const d = document.createElement("div");
-          d.className = "exhibit pending " + slot.cls;
-          d.innerHTML = `<span class="eyebrow">${slot.eyebrow}</span>` +
-                        `<span class="title">${slot.pending}</span>`;
-          el.appendChild(d);
+          box.append(el("div", "exhibit pending " + slot.cls,
+            el("span", "eyebrow", slot.eyebrow), el("span", "title", slot.pending)));
         }
       }
     }
     for (const b of leftovers) {
-      el.appendChild(exhibitButton({
+      box.append(exhibitButton({
         cls: b.claim === "paid" ? "receipt-ok" : "defense",
         eyebrow: "Extra exhibit",
         title: b.file,
       }, b));
     }
   } catch (e) {
-    el.innerHTML = `<div class="empty">error: ${e}</div>`;
+    box.replaceChildren(el("div", "empty", `error: ${e.message}`));
   }
 }
 
 async function verify(file) {
   document.getElementById("hint").style.display = "none";
-  const v = document.getElementById("verdict");
-  v.style.display = "block";
+  document.getElementById("verdict").style.display = "block";
   const stamp = document.getElementById("stamp");
   stamp.className = "stamp";
   stamp.textContent = "verifying…";
-  document.getElementById("ledger").innerHTML = "";
-  document.getElementById("steps").innerHTML = "";
+  for (const id of ["ledger", "steps", "caveats"]) document.getElementById(id).replaceChildren();
   document.getElementById("scope").textContent = "";
   try {
     const res = await (await fetch("verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ bundle: file }),
+      body: JSON.stringify({ receipt: file, verifier: document.getElementById("me").value.trim() }),
     })).json();
     if (res.error) throw new Error(res.error);
     render(res);
@@ -408,38 +439,41 @@ async function verify(file) {
 }
 
 function lrow(k, v, extra) {
-  return `<div class="lrow"><span class="k">${k}</span><span class="dots"></span>` +
-         `<span class="v ${extra || ""}">${v}</span></div>`;
+  return el("div", "lrow", el("span", "k", k), el("span", "dots"),
+            el("span", "v " + (extra || ""), ...[].concat(v)));
 }
 
 function render(r) {
-  const s = STAMP[r.verdict] || { text: r.verdict, cls: "void" };
+  const s = STAMP[r.verdict] || { text: String(r.verdict), cls: "void" };
   const stamp = document.getElementById("stamp");
   stamp.className = "stamp live " + s.cls;
   stamp.textContent = s.text;
 
-  let rows =
-    lrow("code", short(r.address, 16)) +
-    lrow("transaction", short(r.txid, 16)) +
-    lrow("issued to", r.verifier);
+  const ledger = document.getElementById("ledger");
+  ledger.append(
+    lrow("code", short(r.address, 16)),
+    lrow("transaction", short(r.txid, 16)),
+    lrow("issued to", r.verifier),
+    lrow("issued by", r.prover ? "the " + r.prover : "?"));
+  if (r.chain) ledger.append(lrow("confirmations", r.chain.confirmations));
+  if (r.timestamp) ledger.append(lrow("timestamp", TIMESTAMP[r.timestamp.status] || r.timestamp.status));
   for (const o of r.outputs || []) {
-    rows += lrow("output " + o.vout,
-      sats(o.amount_sats) + (o.spend_sig === "valid" ? '<span class="chip">ownership proven</span>' : ""),
-      "amount");
+    const v = [sats(o.amount_sats)];
+    if (o.spend_sig === "valid") v.push(el("span", "chip", "ownership proven"));
+    ledger.append(lrow("output " + o.vout, v, "amount"));
   }
-  document.getElementById("ledger").innerHTML = rows;
+
+  const caveats = document.getElementById("caveats");
+  for (const c of r.caveats || []) caveats.append(el("li", "", el("b", "", c.code), c.text));
 
   const ol = document.getElementById("steps");
   for (const st of r.steps || []) {
-    const li = document.createElement("li");
-    li.className = st.ok ? "ok" : "bad";
-    li.innerHTML = `<span class="nm">${st.step}</span><span class="dt">${st.detail}</span>`;
-    ol.appendChild(li);
+    ol.append(el("li", st.ok ? "ok" : "bad", el("span", "nm", st.step), el("span", "dt", st.detail)));
   }
   document.getElementById("scope").textContent = r.scope_note || "";
 }
 
-loadBundles();
+loadReceipts();
 </script>
 </body>
 </html>

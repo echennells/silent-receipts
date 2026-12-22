@@ -1,4 +1,7 @@
 target/
 data/
 .git/
+crosscheck/
+**/__pycache__/
 *.md
+!spec/SPEC.md

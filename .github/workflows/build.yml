@@ -2,16 +2,103 @@ name: build
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
 jobs:
+  # Formatting and lints.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: python3 -m py_compile web/serve.py scripts/demo.py scripts/mutation_sweep.py crosscheck/*.py
+
+  # Every suite but regtest runs offline: the synthetic ones build their own
+  # transactions, and the signet ones read committed real chain data.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --locked --no-fail-fast
+
+  # The whole flow against a real node: send, prove, verify, reorganise.
+  regtest:
+    runs-on: ubuntu-latest
+    env:
+      BITCOIN: bitcoin-31.0
+      # From bitcoincore.org/bin/bitcoin-core-31.0/SHA256SUMS.
+      BITCOIN_SHA256: d3e4c58a35b1d0a97a457462c94f55501ad167c660c245cb1ffa565641c65074
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Bitcoin Core
+        run: |
+          curl -fsSLo bitcoin.tar.gz "https://bitcoincore.org/bin/bitcoin-core-31.0/$BITCOIN-x86_64-linux-gnu.tar.gz"
+          echo "$BITCOIN_SHA256  bitcoin.tar.gz" | sha256sum -c
+          tar -xzf bitcoin.tar.gz "$BITCOIN/bin/bitcoind" "$BITCOIN/bin/bitcoin-cli"
+      - run: BITCOIND="$PWD/$BITCOIN/bin/bitcoind" cargo test --locked -p silent-receipts-cli --test regtest
+
+  # The specification's vectors are current, and an independent verifier,
+  # written from the specification alone, agrees with every one.
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo run --locked -p silent-receipts-testkit --bin spec-vectors -- --check
+      - run: python3 crosscheck/verify_vectors.py spec/vectors.json
+
+  # The oldest Rust the workspace says it supports.
+  msrv:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.85
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --locked --no-run
+
+  # Each security check is broken in turn, and at least one test must fail.
+  # A survivor fails the job.
+  mutation:
+    runs-on: ubuntu-latest
+    needs: test
+    env:
+      BITCOIN: bitcoin-31.0
+      BITCOIN_SHA256: d3e4c58a35b1d0a97a457462c94f55501ad167c660c245cb1ffa565641c65074
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Bitcoin Core, so the regtest test counts too
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/bitcoin.tar.gz" "https://bitcoincore.org/bin/bitcoin-core-31.0/$BITCOIN-x86_64-linux-gnu.tar.gz"
+          echo "$BITCOIN_SHA256  $RUNNER_TEMP/bitcoin.tar.gz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/bitcoin.tar.gz" -C "$RUNNER_TEMP" "$BITCOIN/bin/bitcoind" "$BITCOIN/bin/bitcoin-cli"
+          echo "BITCOIND=$RUNNER_TEMP/$BITCOIN/bin/bitcoind" >> "$GITHUB_ENV"
+      - run: scripts/mutation_sweep.py --jobs 2
+
   gnu:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release
+      - run: cargo build --release --locked -p silent-receipts-cli
       - uses: actions/upload-artifact@v4
         with:
           name: receipt-linux-gnu
@@ -23,7 +110,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo build --release
+      - run: cargo build --release --locked -p silent-receipts-cli
       - uses: actions/upload-artifact@v4
         with:
           name: receipt-macos-arm64
@@ -38,7 +125,7 @@ jobs:
           targets: x86_64-unknown-linux-musl
       - uses: Swatinem/rust-cache@v2
       - run: sudo apt-get update && sudo apt-get install -y musl-tools
-      - run: cargo build --release --target x86_64-unknown-linux-musl
+      - run: cargo build --release --locked -p silent-receipts-cli --target x86_64-unknown-linux-musl
       - uses: actions/upload-artifact@v4
         with:
           name: receipt-linux-musl

@@ -1,0 +1,23 @@
+[package]
+name = "silent-receipts-cli"
+description = "The `receipt` command: issue and check receipts for Bitcoin silent payments (BIP352)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "receipt"
+path = "src/main.rs"
+
+[dependencies]
+silent-receipts.workspace = true
+silent-receipts-chain.workspace = true
+bdk_sp.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+silent-receipts-testkit.workspace = true

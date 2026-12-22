@@ -1,0 +1,23 @@
+[package]
+name = "silent-receipts-chain"
+description = "Chain data for silent-receipts, from an Esplora server or Bitcoin Core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[features]
+default = ["http"]
+# The blocking HTTP client. Without it, bring your own `Transport`.
+http = ["dep:ureq"]
+
+[dependencies]
+silent-receipts.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hex.workspace = true
+ureq = { workspace = true, optional = true }
+
+[dev-dependencies]
+silent-receipts-testkit.workspace = true

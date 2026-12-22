@@ -1,171 +1,208 @@
 # Silent Receipts
 
-**Receipts for Bitcoin silent payments (BIP352): prove one payment — or one non-payment — to one
-chosen verifier, without revealing your scan key.**
+**Receipts for Bitcoin silent payments (BIP352): prove that one transaction paid, or did not pay,
+a silent payment code, in a receipt issued to a named verifier, without revealing your scan key.**
 
-Built at bitcoin++ Toronto 2026. Crypto core: [bdk-sp](https://github.com/bitcoindevkit/bdk-sp)
-(the bitcoindevkit silent payments toolkit). Think of it as **Monero's `InProof`/`OutProof`,
-ported to Bitcoin** — deliberately, and stated up front.
+Built at bitcoin++ Toronto 2026. Crypto core: [bdk-sp](https://github.com/bitcoindevkit/bdk-sp).
+Think of it as Monero's `InProof`/`OutProof`, ported to Bitcoin. The format is specified in
+[`spec/SPEC.md`](spec/SPEC.md), with test vectors.
 
 ## Two strings, never conflated
 
-- **The silent payment code** — `sp1…` (mainnet) / `tsp1…` (signet). The thing you *publish*: on
-  a website, an invoice, a DM. It is your payment identity, and it **never appears on-chain**.
-- **The on-chain output** — an ordinary-looking `bc1p…` taproot output inside some transaction,
-  where money actually lands. Nothing public connects any output to any silent payment code.
+- **The silent payment code**: `sp1…` (mainnet) or `tsp1…` (testnets). The thing you *publish*:
+  on a website, an invoice, a DM. It **never appears on-chain**.
+- **The on-chain output**: an ordinary-looking `bc1p…` taproot output, where money actually lands.
+  Nothing public connects an output to a code.
 
-When someone pays your code, their wallet derives a fresh output from (their transaction's input
-keys × your code). Only you, holding the **scan key**, can find it. Everywhere below, "code"
-means the `sp1…` string and "output" means the on-chain coin.
+When someone pays your code, their wallet derives a fresh output from their transaction's input
+keys and your code. Only you, holding the **scan key**, can find it.
 
 ## Why
 
-Nobody can see what your code received — that's the feature. But invisibility cuts both ways:
+Nobody can see what your code received. That is the feature, and it cuts both ways:
 
-- **Attack 1 — the fake payment claim.** A scammer points at *any* transaction: "that was me
-  paying your code — where's my refund?" Nothing on-chain can confirm or deny that any output
-  belongs to your code, so you were the only person alive who knew he was lying — and proving it
-  used to mean surrendering your scan key: every payment, past and future, forever.
-- **Attack 2 — the payment denial.** A merchant who *was* paid to his published code says "never
-  arrived, send again." No public data connects the payment's output to his code, so the lie is
-  cheap.
+- **The fake payment claim.** Someone points at *any* transaction: "that was me paying your code;
+  where's my refund?" Nothing on-chain says otherwise, and proving it used to mean surrendering
+  your scan key: every payment, past and future.
+- **The payment denial.** A merchant who *was* paid says "never arrived, send it again." No public
+  data connects the payment to his code, so the lie is cheap.
+- **The audit.** An accountant needs to see one payment, not your whole history.
 
-Silent Receipts settles both, one transaction at a time, with a ~130-byte bundle. Master keys
-never move.
+Silent Receipts settles each, one transaction at a time.
 
 ## One primitive, four sentences
 
-Reveal the per-transaction ECDH shared secret `S`, bound by a BIP374 DLEQ proof to the published
-code's scan key and the transaction's own inputs. The verifier — using **public chain data
-only** — re-derives every slot where a payment to the code could exist
-(`P_k = B_spend + hash(S‖k)·G`) and looks:
+A receipt reveals the transaction's BIP352 shared secret `S`, with a BIP374 DLEQ proof that it is
+genuine. The proof also binds the statement: network, prover, claim, transaction, code and the
+verifier's name. The verifier re-derives, from public chain data, every output where a payment to
+the code could be (`P_k = B_spend + hash(S‖k)·G`), and checks the claim.
 
-| | "YES, paid" | "NO, not paid" |
+| | "paid" | "not paid" |
 |---|---|---|
-| **Receiver proves** | payment receipt | "tx T paid my code nothing" |
-| **Sender proves** | "I paid you" (BIP375 territory — future work) | "my tx didn't pay that code" |
+| **Receiver proves** (`receipt prove`) | "this payment went to me" | "this transaction paid my code nothing" |
+| **Sender proves** (`receipt prove-sent`) | "I paid your code" | "my transaction did not pay that code" (refused by default, see below) |
 
-This tool implements the receiver row. The DLEQ is belt-and-suspenders for the "yes" — and
-**load-bearing for the "no"**: without it, a liar reveals a wrong secret, every slot looks empty,
-and a false "nothing arrived" verifies. The proof forces the real tour.
+The proof is what makes "not paid" mean something: without it, a liar could reveal a wrong
+secret, every slot would look empty, and a false "nothing arrived" would verify.
 
-**Ownership tier** (`--own`): the prover additionally signs the challenge with each derived output
-key `p_k = b_spend + t_k` (BIP340), upgrading "I *detected* this payment" to "I detected it **and
-can spend it**" — a receipt no delegated scanner can forge.
+**Ownership** (`--own`): the receiver also signs with each output's own key, turning "I detected
+this payment" into "I could spend it when I issued this receipt". Past tense: the output may have
+been spent since, and a receipt is never proof of funds.
 
-## The three uses — and which one needs a timestamp
+**Transactions that cannot pay anyone** (no taproot output, no eligible input) get a "not paid"
+receipt that follows from public data alone and discloses nothing.
 
-One machine, three situations. What changes is who is looking at the receipt, and whether they
-already have independent knowledge of your code:
+## Verdicts
 
-| Use | You show it to | Receipt says | Code must be timestamped? |
-|---|---|---|---|
-| **The auditor case** — "this payment went to me" | A stranger to your code: accountant, exchange, arbitrator you just met | "tx T paid my code" | **Yes — load-bearing** |
-| **Attack 1 defense** — "you never paid me" | An arbitrator, against the (self-claimed) sender | "tx T paid my code *nothing*" | No |
-| **Attack 2 offense** — "he was paid and denies it" | An arbitrator, with the payer present | "tx T paid the code he published" | No |
+| Verdict | Meaning | Exit |
+|---|---|---|
+| `PAID_PROVEN` | In the chain, paid the code, and the code is known to be genuine | 0 |
+| `NOT_PAID_PROVEN` | In the chain, and paid the code nothing | 0 |
+| `PAID_CODE_UNVERIFIED` | An output matches, but nothing shows the code existed before the payment | 3 |
+| `UNCONFIRMED` | Consistent so far, but not in the verifier's chain, or not deep enough | 3 |
+| `INVALID` | False, altered, or not what was asked for | 3 |
 
-**The auditor case is the original point of the tool.** The scan key is all-or-nothing: hand it
-to an accountant and they see every payment you have ever received or ever will receive. A
-receipt inverts the deal — the auditor learns about **exactly one transaction**, verifies it
-against public chain data, and the scan key never leaves your machine:
+The report also lists every check performed and **caveats**, for example when you did not say
+which code, transaction or verifier name you expected.
 
-```bash
-./target/release/receipt prove --txid <txid> --verifier accountant --own
-# hand over the bundle; they run:
-./target/release/receipt verify --bundle <bundle>.json
-```
+### Why "paid" needs a genuine code
 
-**Why only the auditor needs the timestamp.** In both attacks, the *other side* pins the code
-before the argument starts: the scammer's own claim is "I paid *your published code*," and the
-payer in attack 2 can produce the invoice that handed her the code — she needed it before she
-could pay it. A stranger has no such anchor. Without evidence that your code pre-dates the
-transaction, they cannot rule out that you built the code *backwards* around someone's existing
-fat output (see Security model). The timestamp is that evidence. **Bilateral disputes never need
-it; receipts shown to strangers are worthless without it.**
+Anyone can build a code *after* seeing a payment, so that it matches someone else's output. So a
+"paid" receipt is only `PAID_PROVEN` when the code is shown to be older than the payment:
+
+- the receipt carries an **OpenTimestamps** proof of the code in a Bitcoin block at least a day
+  (144 blocks on mainnet) before the payment. `receipt keygen` prints the command to stamp it;
+  `receipt timestamp` attaches the finished stamp; or
+- you recorded the code yourself before the payment, for example on an invoice, and say so:
+  `--expect-address CODE --code-known-before-payment`. Disputes between the two parties are this
+  case.
+
+A sender cannot choose the receiver's code, so a sender's "paid" receipt only needs you to name the
+code (`--expect-address`).
 
 ## Quickstart
 
 ```bash
-# native (Rust >= 1.75)
-cargo build --release
+cargo build --release          # Rust 1.85 or later
+R=./target/release/receipt
 
-# 1. keys + code (signet); OpenTimestamp the code immediately — see Security model
-./target/release/receipt keygen --network signet
+# 1. Keys and code (signet). Timestamp the code before anyone pays it.
+$R keygen --network signet --out data/keys.json
+printf '%s' "$($R address)" > address.txt && ots stamp address.txt
 
-# 2. get paid: send a silent payment to the printed tsp1… code
-#    (e.g. Dana wallet on signet), then cache the tx:
-scripts/fetch_tx.sh <txid> signet
+# 2. Get paid to the printed tsp1… code, then save the chain data.
+$R fetch --txid <txid> --network signet
 
-# 3. mint the receipt (add --own for the ownership tier)
-./target/release/receipt prove --txid <txid> --verifier judge --own
+# 3. Issue a receipt (once the stamp is in a Bitcoin block: ots upgrade address.txt.ots).
+$R prove --txid <txid> --verifier "Acme Auditors" --own --timestamp address.txt.ots --out receipt.json
 
-# 4. verify — public data only, works offline
-./target/release/receipt verify --bundle data/bundles/<file>.json
+# 4. The verifier checks it against the chain (mempool.space unless --esplora or --node).
+$R verify --receipt receipt.json --expect-verifier "Acme Auditors" --expect-address <code> --format text
 
-# GUI
-RECEIPT_BIN=target/release/receipt python3 web/serve.py   # http://localhost:8552
+# Sender side, with the sender's keys:
+$R prove-sent --txid <txid> --to <code> --verifier "Acme Auditors" --sender data/sender.json
 ```
 
-Or containerized:
+Chain data comes from Esplora (mempool.space by default) or your own Bitcoin Core node
+(`--node URL --node-cookie FILE`; no `txindex` needed with `--block`). `--offline` uses only saved
+data, including the saved chain tip, and the report says so: use it only with a cache you saved
+yourself.
+
+Demo server (signet). Its testing wallet is off unless `DEMO_PASSWORD` is set, 20 characters or
+more (`python3 -c 'import secrets; print(secrets.token_urlsafe(24))'`):
 
 ```bash
-docker compose up --build            # GUI on :8552
-docker compose run --rm receipts receipt keygen --network signet
+DEMO_PASSWORD=... RECEIPT_BIN=target/release/receipt python3 web/serve.py   # http://127.0.0.1:8552
+DEMO_PASSWORD=... docker compose up --build
 ```
 
-A **non-payment receipt** is minted the same way: run `prove` against a transaction that did *not*
-pay the code — the bundle's claim becomes `not_paid`, and the verifier proves the absence.
-
-## Architecture
+## Layout
 
 ```
-bitcoin 0.32 (via bdk_sp re-export)
-   └── bdk-sp crates (pinned rev): tweak-data, ECDH, scanning, DLEQ, code codec
-         └── receipt (this repo, ~500 lines): cache adapter, bundle format,
-             claim logic, spend-sig tier, verdict JSON
-               └── web/serve.py + index.html: display only — every gram of
-                   crypto is in the CLI; the GUI is a subprocess bridge
+crates/core     the library: no files, no network. prove_received, prove_sent, verify;
+                CheckedTransaction is the only way in, and results are data (Report).
+crates/chain    chain sources: Esplora and Bitcoin Core, behind one trait.
+crates/cli      the `receipt` command, and the demo wallet.
+crates/testkit  deterministic transactions and blocks for tests and vectors.
+spec/           SPEC.md and vectors.json.
+crosscheck/     an independent verifier in Python, written from SPEC.md alone.
+web/            demo server and pages: display only, every check is in the CLI.
 ```
 
-Chain data comes from mempool.space's esplora API, cached to disk on first fetch
-(`scripts/fetch_tx.sh`) — proving and verifying then run fully offline. No node required.
+## How we know it works
 
-## Security model — read before trusting a receipt
+```bash
+cargo test --workspace                                           # offline
+BITCOIND=/path/to/bitcoind cargo test -p silent-receipts-cli --test regtest
+python3 crosscheck/verify_vectors.py spec/vectors.json
+scripts/mutation_sweep.py --jobs 4
+```
 
-- **Soundness rests on pre-commitment, not the DLEQ.** An attacker who crafts a *fresh* silent
-  payment code after seeing the chain can bind it to any existing taproot output (the DLEQ never
-  constrains `B_spend`) and "prove" that a stranger's coins were paid to them. A "yes" receipt is
-  only meaningful to a verifier with evidence that the code **pre-dates the transaction**. People
-  you transact with have that evidence in their own records (see *The three uses*); for
-  strangers, timestamp the code (e.g. [OpenTimestamps](https://opentimestamps.org)) the moment
-  you create it — `receipt keygen` prints the command. The `--own` signature narrows this forgery
-  to the attacker's *own* coins (fake provenance, not fake ownership); the timestamp closes it
-  entirely.
-- **Scope.** Every statement is about *this silent payment code* (base variant, no labels) in
-  *this transaction*. A non-payment receipt does **not** claim "I was never paid anywhere under
-  any code I could derive" — BIP352 labels make that unprovable short of revealing the scan key
-  (the same reason Monero can't prove non-receipt across subaddresses). Bilateral disputes name
-  the exact code, which is exactly the sound case.
-- **What a receipt never proves:** the payer's identity (it binds outputs to keys, not people),
-  or completeness of your history. Auditors who need "you disclosed everything" need viewing-key
-  disclosure — a different, older tool. Without `--own`, a receiver receipt proves scan-key
-  control (detection), not spendability.
-- Revealing `S` discloses every output paying this code *in that transaction* (per-tx
-  granularity, not per-output).
+- **Official vectors.** Every BIP352 send/receive vector and every BIP374 DLEQ vector passes
+  through this code's own input classification, scanning and proofs.
+- **Attacks, computed.** `crates/core/tests/attacks.rs` carries out each attack in "What a receipt
+  does not say" with real scalars, and shows the prover refuses it by default.
+- **A real node.** The regtest test runs Bitcoin Core: bitcoind accepts the wallet's payments and
+  the spend of a received output, receipts prove them, and a reorganisation turns a proven receipt
+  `UNCONFIRMED` and back.
+- **Real chain data.** `crates/cli/tests/signet.rs` checks receipts against real signet
+  transactions, committed as public data. One was sent by the
+  [silentpayments.dev](https://silentpayments.dev) faucet, a sender implementation we did not
+  write; another is our spend of it with the derived key, which signet consensus accepted. The
+  demo's code was stamped with the standard `ots` client 532 seconds before it was paid, so its
+  receipt is, correctly, "too close" under the default gap.
+- **Specification vectors.** 82 cases (valid, forged, altered chain data) in `spec/vectors.json`.
+  A verifier in Python, written from SPEC.md alone without reading the Rust code, reproduces every
+  one.
+- **Mutation sweep.** `scripts/mutation_sweep.py` breaks each security check in turn (70 of them)
+  and requires a failing test for each.
+
+## What a receipt does not say
+
+- **Who paid.** A receiver's receipt says nothing about the sender. A sender's receipt shows
+  knowledge of the transaction's combined input key; with several inputs, one participant can
+  arrange to know it alone, so it attributes the payment only when there is one payer.
+- **Anything about your other payments, with two exceptions.** `S` also reveals payments in *this*
+  transaction to labelled variants of the code. And it converts to the secret of any transaction
+  whose input keys sum to the same point: `S₂ = (input_hash₂ / input_hash₁) · S₁`, both public. The
+  signet vectors show it on real data: two of the demo's payments came from one reused key. Payers
+  should not reuse keys; the demo wallet now sends change to fresh ones.
+- **That you still hold the money.** Ownership signatures are about the moment of issue.
+- **Anything to someone without the file.** A receipt names its verifier, and the name is bound by
+  the proof, but anyone holding the file can check it.
+
+## What provers refuse
+
+`receipt prove` and `prove-sent` refuse, unless told otherwise, to reveal a secret when the
+requester could have chosen something in the transaction:
+
+- **unconfirmed transactions** (`--allow-unconfirmed`): parents can be invented;
+- **inputs whose key nobody has shown to know**, such as taproot script-path spends
+  (`--allow-unproven-inputs`). A requester who builds a transaction with a script-path input whose
+  internal key is the tweak point of someone else's payment gets, from your receipt, that
+  payment's secret;
+- **a sender's "not paid"** (`--allow-not-paid`). A requester can offer a code whose scan key is a
+  known offset from a third party's; the receipt then gives the third party's secret for that
+  transaction.
+
+## Security notes
+
+- Evidence is checked, not trusted: every spent coin is looked up in its parent, whose id must
+  match; every counted input's signature is verified; the transaction must be in the verifier's
+  best chain. Altering the saved coins or a witness gives `INVALID`.
+- `keygen` refuses to overwrite keys and writes them readable only by you; `--out` replaces only
+  a file that already holds a receipt.
+- The demo wallet's endpoints need a password of 20 characters or more, compared in constant time;
+  failed logins are slowed rather than counted, so nobody can lock the operator out. Sessions use
+  an `HttpOnly`, `SameSite=Strict` cookie and a CSRF token on every change. The server listens on
+  localhost unless `BIND` is set, and takes at most 64 connections at once.
 
 ## OpenTimestamps (gratuitous)
 
-Exactly **one** timestamp in this project is load-bearing: **the silent payment code**. The
-auditor case above rests on the code provably pre-dating the transaction, and an
-[OpenTimestamps](https://opentimestamps.org) attestation turns that assumption into an artifact.
-
-We did not stop there. `scripts/ots_everything.sh` stamps: the code, every receipt bundle,
-this README, the source, the compiled binary, the web page, the server, **and itself** — then
-makes a second pass and stamps **the proofs of the proofs**. (We stop at depth two only because
-the calendar servers asked us nicely.) The demo server goes further: every verification anyone
-triggers through the GUI is written to disk and timestamped — *the act of checking a receipt is
-itself receipted* — and the page shows a live counter (`GET /timestamps`). The `ots` client is
-baked into the container image, so a fresh clone gets the full tribute with `docker compose up`.
+Exactly **one** timestamp in this project is load-bearing: the code's. `scripts/ots_everything.sh`
+stamps everything else anyway: every receipt, this README, the specification, the binary, the web
+page, the server, itself, and then the proofs of the proofs. The demo server timestamps every
+verification it runs.
 
 ## License
 
