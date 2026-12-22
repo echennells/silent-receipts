@@ -8,7 +8,7 @@ in the CLI; this file is glue. Standard library only.
 
 Anyone can list and verify the demo's receipts. The testing wallet (/wallet/*)
 spends real signet coins with the keys in data/, so it needs the password, and
-is off when DEMO_PASSWORD is not set.
+is off unless DEMO_PASSWORD is set, 20 characters or more.
 
 A fresh demo has two stages, because a receipt only proves a payment to a code
 known to be older than the payment:
@@ -24,6 +24,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -49,6 +50,10 @@ BITCOIN_ESPLORA = ENV("BITCOIN_ESPLORA", "https://mempool.space/api")
 MIN_GAP_SECS = ENV("MIN_GAP_SECS")
 PAY_GAP_SECS = int(ENV("PAY_GAP_SECS", MIN_GAP_SECS or "86400"))
 PASSWORD = ENV("DEMO_PASSWORD", "")
+# Guessing is slowed, not counted (a count would let anyone lock the operator
+# out), so the password itself must be out of reach: 20 characters or more.
+MIN_PASSWORD = 20
+WALLET_ON = len(PASSWORD) >= MIN_PASSWORD
 COOKIE_SECURE = ENV("COOKIE_SECURE", "") == "1"
 WEB_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -74,7 +79,7 @@ HEADERS = {
 _wallet_lock = threading.Lock()
 _auth_lock = threading.Lock()
 _sessions = {}  # token -> (expires, csrf token)
-_failures = []  # times of recent failed logins
+_logins = threading.BoundedSemaphore(4)  # login attempts in progress
 _verifies = []  # times of recent verifications
 _witness_lock = threading.Lock()
 
@@ -184,7 +189,8 @@ def verify(name, expect_verifier):
         args += ["--min-gap-secs", MIN_GAP_SECS]
     code, out, err = run(*args)
     if code not in (0, 3):  # 3: a verdict other than proven, still a report
-        raise Refused(500, err[-400:] or "the verifier failed")
+        print(f"verify {name}: exit {code}: {err[-400:]}", file=sys.stderr)
+        raise Refused(500, "the verifier failed")
     threading.Thread(target=witness, args=(out,), daemon=True).start()
     return json.loads(out)
 
@@ -309,15 +315,50 @@ def background():
         time.sleep(30)
         try:
             with _wallet_lock:
-                state = load(STATE_FILE, {})
-                if state.get("stage") == "stamped" and not state.get("stamp_time"):
-                    save(STATE_FILE, stamp_status(state))
-                q = load(QUEUE_FILE, [])
-                left = [entry for entry in q if not mint(entry)]
-                if len(left) != len(q):
-                    save(QUEUE_FILE, left)
-        except Exception:
-            pass
+                follow_stamp()
+                mint_queue()
+        except Exception as e:  # never let the thread die
+            print(f"background: {type(e).__name__}: {e}", file=sys.stderr)
+
+
+def follow_stamp():
+    try:
+        state = load(STATE_FILE, {})
+        if state.get("stage") == "stamped" and not state.get("stamp_time"):
+            save(STATE_FILE, stamp_status(state))
+    except Exception as e:
+        print(f"timestamp status: {type(e).__name__}: {e}", file=sys.stderr)
+
+
+def mint_queue():
+    """Each payment on its own: one that keeps failing (the chain source down, a
+    bad entry) waits longer each time, up to an hour, and never holds up others."""
+    q = load(QUEUE_FILE, [])
+    if not isinstance(q, list):
+        print(f"{QUEUE_FILE} is not a list; ignoring it", file=sys.stderr)
+        return
+    left, changed, now = [], False, time.time()
+    for entry in q:
+        if not isinstance(entry, dict) or "txid" not in entry:
+            print(f"dropping a malformed queue entry: {entry!r:.100}", file=sys.stderr)
+            changed = True
+            continue
+        if entry.get("retry_at", 0) > now:
+            left.append(entry)
+            continue
+        try:
+            done = mint(entry)
+        except Exception as e:
+            failures = entry.get("failures", 0) + 1
+            entry.update(failures=failures, retry_at=now + min(3600, 30 * 2 ** failures))
+            print(f"receipts for {entry['txid']}: {type(e).__name__}: {e}", file=sys.stderr)
+            done, changed = False, True
+        if done:
+            changed = True
+        else:
+            left.append(entry)
+    if changed:
+        save(QUEUE_FILE, left)
 
 
 def mint(entry):
@@ -329,6 +370,8 @@ def mint(entry):
     stamp = [] if not os.path.isfile(STAMP_FILE + ".ots") else ["--timestamp", STAMP_FILE + ".ots"]
     for job in entry["jobs"]:
         out = os.path.join(RECEIPT_DIR, job["out"])
+        if os.path.exists(out):  # issued on an earlier pass that then failed
+            continue
         common = ["--verifier", job["verifier"], "--cache", CACHE_DIR, "--out", out]
         if job["kind"] == "receiver":
             paid = job.get("txid", entry["txid"]) == entry["txid"]
@@ -441,18 +484,20 @@ def reset_live():
 # ---------------------------------------------------------------- login
 
 def login(password):
-    if not PASSWORD:
-        raise Refused(403, "the wallet is off: set DEMO_PASSWORD on the server")
-    with _auth_lock:
-        if recent(_failures, 600) >= 10:
-            raise Refused(429, "too many failed logins; wait ten minutes")
-    # Hashing first makes the comparison independent of the password's length.
-    given = hashlib.sha256(str(password).encode()).digest()
-    if not hmac.compare_digest(given, hashlib.sha256(PASSWORD.encode()).digest()):
-        with _auth_lock:
-            _failures.append(time.time())
-        time.sleep(1)
-        raise Refused(403, "wrong password")
+    if not WALLET_ON:
+        raise Refused(403, f"the wallet is off: set DEMO_PASSWORD, {MIN_PASSWORD} characters or more")
+    # At most four attempts at a time, each failure taking a second: a few guesses
+    # a second at most, and nothing that outlasts an attack once it stops.
+    if not _logins.acquire(blocking=False):
+        raise Refused(429, "too many logins at once; try again")
+    try:
+        # Hashing first makes the comparison independent of the password's length.
+        given = hashlib.sha256(str(password).encode()).digest()
+        if not hmac.compare_digest(given, hashlib.sha256(PASSWORD.encode()).digest()):
+            time.sleep(1)
+            raise Refused(403, "wrong password")
+    finally:
+        _logins.release()
     token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
     with _auth_lock:
         now = time.time()
@@ -481,9 +526,33 @@ def cookie(token, max_age):
 
 # ---------------------------------------------------------------- HTTP
 
+class Server(ThreadingHTTPServer):
+    """At most 64 connections at once; more are closed at once. Behind a proxy,
+    as docker-compose.yml suggests, the proxy also guards against slow clients."""
+    daemon_threads = True
+    slots = threading.BoundedSemaphore(64)
+
+    def process_request(self, request, client_address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self.slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self.slots.release()
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "silent-receipts"
     sys_version = ""
+    timeout = 30  # seconds a connection may sit idle
 
     def send(self, status, body, ctype="application/json", extra=()):
         data = body if isinstance(body, bytes) else json.dumps(body).encode()
@@ -502,8 +571,11 @@ class Handler(BaseHTTPRequestHandler):
     def body(self):
         if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
             raise Refused(415, "send JSON")
-        length = int(self.headers.get("Content-Length") or 0)
-        if length > MAX_BODY:
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            raise Refused(400, "bad Content-Length")
+        if not 0 <= length <= MAX_BODY:
             raise Refused(413, "too large")
         try:
             value = json.loads(self.rfile.read(length) or b"{}")
@@ -533,8 +605,9 @@ class Handler(BaseHTTPRequestHandler):
             action()
         except Refused as e:
             self.send(e.status, {"error": str(e)})
-        except Exception as e:  # a demo: report, never crash
-            self.send(500, {"error": f"{type(e).__name__}: {e}"[:400]})
+        except Exception as e:  # a demo: log, never crash, show nothing internal
+            print(f"{self.command} {self.path}: {type(e).__name__}: {e}", file=sys.stderr)
+            self.send(500, {"error": "internal error"})
 
     def do_GET(self):
         path = self.path.split("?")[0]
@@ -595,6 +668,6 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=background, daemon=True).start()
-    wallet = "on" if PASSWORD else "off (set DEMO_PASSWORD)"
+    wallet = "on" if WALLET_ON else f"off (set DEMO_PASSWORD, {MIN_PASSWORD}+ characters)"
     print(f"Silent Receipts demo: http://{BIND}:{PORT}  verifier: {RECEIPT_BIN}  wallet: {wallet}")
-    ThreadingHTTPServer((BIND, PORT), Handler).serve_forever()
+    Server((BIND, PORT), Handler).serve_forever()
