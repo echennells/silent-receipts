@@ -1,53 +1,48 @@
 # Real-chain test vectors (signet)
 
-Transactions in this directory were broadcast, relayed, and mined by signet
-nodes that know nothing about this repository. `tests/signet.rs` runs the
-adversarial matrix against them, so the claims Silent Receipts makes are tested
-against Bitcoin rather than only against itself.
+The transactions here were broadcast, relayed and mined by signet nodes that know
+nothing about this project. `tests/signet.rs` checks receipts against them, so
+the tool is tested against Bitcoin and not only against itself.
 
-Everything here is **public data**: transaction bytes, prevouts, and receipt
-bundles. No key material. That is not an accident of packaging — it is the
-tool's central claim, made checkable: a receipt can be handed to anyone, and
-`tests/signet.rs::vector_bundles_contain_only_public_material` enforces it.
+Everything here is public: transactions, merkle proofs, block headers and
+receipts. There is no key material. Receipts are parsed with unknown fields
+refused, so nothing beyond the format can hide in one.
 
-Because the vectors are self-contained, the suite runs from a fresh clone with
-no network, no node, and no `data/` directory.
+The suite runs offline from a fresh clone: `cache/` holds what `receipt fetch`
+saved from mempool.space on 2026-12-22, including the chain view each check is
+anchored to and the Bitcoin mainnet headers for the timestamp.
 
 ## What each vector is for
 
-| Role | Why it is here |
-|---|---|
-| `faucet-payment` | Sent by **silentpayments.dev's faucet** — a sender implementation we did not write. A receipt that verifies against it means two independent codebases derived the same BIP352 shared secret. |
-| `spend-of-faucet-payment` | Our spend of that payment using the derived key `p_0 = b_spend + t_0`. It is in a block, so **signet consensus validated the derivation** the receipt asserts. No receipt is minted from it; it is evidence *about* the faucet payment. |
-| `demo-payment`, `second-payment`, `live-payment` | Three separate transactions paying the **same** code. Cross-transaction containment is only testable with more than one: revealing the secret for one must not unlock the others. |
-| `live-payment` | Constructed, signed and broadcast by this repo's own `receipt send`, then mined. Send and receive are separate code paths; this is where they meet. |
-| `non-payment` | A real transaction that pays this code nothing — the basis of a `NOT_PAID_PROVEN` receipt. |
+| Role | Receipts | Why it is here |
+|---|---|---|
+| `faucet-payment` | receiver, with ownership | Sent by the silentpayments.dev faucet, a sender implementation we did not write. Two independent codebases derive the same BIP352 secret. |
+| `spend-of-faucet-payment` | receiver, "not paid" | Our spend of that payment with the derived key `p_0 = b_spend + t_0`. Signet consensus accepted it, so the derivation is right. |
+| `demo-payment` | receiver (with a real OpenTimestamps proof), receiver with ownership, sender | See "timestamp" below. |
+| `second-payment`, `live-payment` | receiver, sender | Paid to the same code from the same sender key. Their receipts' secrets are linked by a public multiplier: the cost of key reuse (`reused_sender_key_links_siblings`). |
+| `non-payment` | receiver, "not payable" | No taproot output: the receipt says "not paid" and discloses nothing. |
 
-Verify any of them on a public explorer: `https://mempool.space/signet/tx/<txid>`.
-`manifest.json` records the block height and hash each was mined in.
+## The timestamp
 
-## Identities
-
-These transactions do not all pay the same silent payment code. The demo
-rotates its identity — the GUI's "fresh demo" button archives the old keys — so
-the faucet payment from the original bring-up belongs to an archived identity.
-Bundles are minted with whichever known identity actually received the payment,
-discovered rather than assumed (`pick_keys` in the build script).
+The demo's code was stamped with the standard `ots` client and lands in Bitcoin
+block 959278, at 15:38:33 UTC on 2026-07-23. The payment was mined in signet
+block 314449, 532 seconds later. Under the default one-day gap the verdict is
+`PAID_CODE_UNVERIFIED`: nine minutes is not enough to rule out a code built
+from a payment seen waiting in the mempool. With `--min-gap-secs 532` it is
+`PAID_PROVEN`.
 
 ## Rebuilding
 
-```bash
-cargo build --release
-python3 scripts/build_signet_vectors.py --refresh-bundles
-```
-
-Requires network access and the relevant `data/keys.json` (or an archived
-identity under `data/archive/`) to re-mint bundles. Without `--refresh-bundles`
-only the chain data is refreshed. To add a newly broadcast payment:
+The receipts were made with the archived demo identities, on the machine that
+holds their keys:
 
 ```bash
-python3 scripts/build_signet_vectors.py --refresh-bundles --add <txid>
+receipt fetch --network signet --txid <txid> --cache cache
+receipt prove --offline --cache cache --keys <identity>/keys.json --txid <txid> \
+  --verifier "Silent Receipts test vectors" [--own] [--timestamp address.txt.ots] --out receipts/<role>.json
+receipt prove-sent --offline --cache cache --sender sender.json --to <code> --txid <txid> \
+  --verifier "Silent Receipts test vectors" --out receipts/sent-<txid prefix>.json
 ```
 
-The transaction must already be **mined** — an unconfirmed vector is refused,
-since a vector that can be reorged out is not evidence of anything.
+`manifest.json` lists each transaction's block and receipts. Any of them can be
+looked up at `https://mempool.space/signet/tx/<txid>`.

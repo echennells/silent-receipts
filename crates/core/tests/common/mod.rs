@@ -1,6 +1,6 @@
 #![allow(dead_code)]
 
-use silent_receipts::bitcoin::secp256k1::{PublicKey, Scalar, SecretKey};
+use silent_receipts::bitcoin::secp256k1::PublicKey;
 use silent_receipts::*;
 use silent_receipts_testkit::*;
 
@@ -32,30 +32,6 @@ pub fn failed_step(report: &Report) -> Option<&'static str> {
 
 pub fn caveats(report: &Report) -> Vec<&'static str> {
     report.caveats.iter().map(|c| c.code).collect()
-}
-
-/// `1 / x mod n`, by Fermat: x^(n-2). Only for tests: not constant time.
-pub fn invert(x: &SecretKey) -> SecretKey {
-    let n_minus_2: [u8; 32] = {
-        let mut n = silent_receipts::bitcoin::secp256k1::constants::CURVE_ORDER;
-        n[31] -= 2;
-        n
-    };
-    let mut result: Option<SecretKey> = None;
-    for byte in n_minus_2 {
-        for bit in (0..8).rev() {
-            if let Some(r) = result {
-                result = Some(r.mul_tweak(&Scalar::from(r)).unwrap());
-            }
-            if byte >> bit & 1 == 1 {
-                result = Some(match result {
-                    None => *x,
-                    Some(r) => r.mul_tweak(&Scalar::from(*x)).unwrap(),
-                });
-            }
-        }
-    }
-    result.unwrap()
 }
 
 pub fn point_sub(a: &PublicKey, b: &PublicKey) -> PublicKey {

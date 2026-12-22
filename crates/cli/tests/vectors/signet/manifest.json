@@ -1,16 +1,18 @@
 {
   "network": "signet",
   "explorer": "https://mempool.space/signet/tx/",
-  "description": "Real mined signet transactions used by tests/signet.rs. Public data only \u2014 no key material.",
+  "description": "Real mined signet transactions used by tests/signet.rs, with receipts in format silent-receipts/v1. Public data only: no key material.",
   "transactions": [
     {
       "txid": "c8c9c768b01bf144a6a45dd6886329d434776e86c58cd766c7c171b188cddf82",
       "role": "faucet-payment",
-      "note": "Payment from the silentpayments.dev faucet \u2014 an EXTERNAL sender implementation. A receipt that verifies here means two independent codebases derived the same BIP352 shared secret. Paid to the original bring-up identity, now archived.",
+      "note": "Payment from the silentpayments.dev faucet — an EXTERNAL sender implementation. A receipt that verifies here means two independent codebases derived the same BIP352 shared secret. Paid to the original bring-up identity, now archived.",
       "block_height": 314446,
       "block_hash": "0000000afea1d34d0e231baa0ad5246f3b750c7bd084af4edcaf0749be519bac",
-      "expected_claim": "paid",
-      "address": "tsp1qqvshjgl2xxu50ehe26mgzma3pnp47gl2sn3alxt9jmxah599lxggsqn63cmaejpfmeyvtp5kp4vsp3nmfda892vmpl3ujevkw7tw6rnf2g40s6un"
+      "address": "tsp1qqvshjgl2xxu50ehe26mgzma3pnp47gl2sn3alxt9jmxah599lxggsqn63cmaejpfmeyvtp5kp4vsp3nmfda892vmpl3ujevkw7tw6rnf2g40s6un",
+      "receipts": [
+        "faucet-payment.json"
+      ]
     },
     {
       "txid": "aa908a1b246fd6bec9758c13ef5831ff016d04b0091263982bd63fbfa28c7185",
@@ -18,16 +20,21 @@
       "note": "A second silent payment to the SAME code as demo-payment. Two receipts under one identity are what the cross-transaction containment test needs: revealing the secret for one must not unlock the other.",
       "block_height": 314452,
       "block_hash": "00000014017e95074bf28bd32004285d00505f9f0ede21bc79b7cf3987c671cf",
-      "expected_claim": "paid",
-      "address": "tsp1qq2l4h8m0slm5yjednxuq8yhuzfdm9j7wlmuze3mdkzmhhgmz2ag9qq6p7cdwcwhrwcq2ugp8zz50ymdrh8yhnvmfen2a8cwee97hp8ykpg5f65zu"
+      "address": "tsp1qq2l4h8m0slm5yjednxuq8yhuzfdm9j7wlmuze3mdkzmhhgmz2ag9qq6p7cdwcwhrwcq2ugp8zz50ymdrh8yhnvmfen2a8cwee97hp8ykpg5f65zu",
+      "receipts": [
+        "second-payment.json",
+        "sent-aa908a1b.json"
+      ]
     },
     {
       "txid": "167b39118416892b7bf4cc562b027341f647da2cea5680f2c5d7186e3128c5ca",
       "role": "spend-of-faucet-payment",
-      "note": "Our spend of the faucet payment using the derived key p_0 = b_spend + t_0. Mined, so signet consensus itself validated the derivation the receipt claims. No receipt is minted from this tx; it is evidence ABOUT the faucet payment.",
+      "note": "Our spend of the faucet payment using the derived key p_0 = b_spend + t_0. Mined, so signet consensus validated the derivation. The receipt for it states that it does not pay the demo code.",
       "block_height": 314447,
       "block_hash": "000000023006da6ad7e5b58be2efe09281b03704c1d697729e0184410c01fac9",
-      "expected_claim": null
+      "receipts": [
+        "not-paid.json"
+      ]
     },
     {
       "txid": "3526a9fe1727a8fbc7288381f761d7add7e5cadb800b01316342db3f9b95ab67",
@@ -35,17 +42,23 @@
       "note": "Silent payment to the demo code, sent by this repo's own `receipt send`.",
       "block_height": 314449,
       "block_hash": "0000000e950d30da21db554b6b929431e645028a00df610ab73e419a7b825b8c",
-      "expected_claim": "paid",
-      "address": "tsp1qq2l4h8m0slm5yjednxuq8yhuzfdm9j7wlmuze3mdkzmhhgmz2ag9qq6p7cdwcwhrwcq2ugp8zz50ymdrh8yhnvmfen2a8cwee97hp8ykpg5f65zu"
+      "address": "tsp1qq2l4h8m0slm5yjednxuq8yhuzfdm9j7wlmuze3mdkzmhhgmz2ag9qq6p7cdwcwhrwcq2ugp8zz50ymdrh8yhnvmfen2a8cwee97hp8ykpg5f65zu",
+      "receipts": [
+        "demo-payment.json",
+        "demo-payment-own.json",
+        "sent-3526a9fe.json"
+      ]
     },
     {
       "txid": "6b5ee9e16948e2bfca1a7a31b318b7f8509929bc18fae92a494462824ff63fc1",
       "role": "non-payment",
-      "note": "A real signet tx that pays this code nothing \u2014 the basis of a NOT_PAID_PROVEN receipt (Attack 1: 'I paid you, where is my refund?').",
+      "note": "A real signet tx with no taproot output: no silent payment is possible in it, so its receipt states 'not paid' and discloses nothing about the code's owner.",
       "block_height": 314436,
       "block_hash": "000000032a35ede9c84a807e9019ffaca9a7d2d747fe8800efb2074ca4c07efe",
-      "expected_claim": "not_paid",
-      "address": "tsp1qq2l4h8m0slm5yjednxuq8yhuzfdm9j7wlmuze3mdkzmhhgmz2ag9qq6p7cdwcwhrwcq2ugp8zz50ymdrh8yhnvmfen2a8cwee97hp8ykpg5f65zu"
+      "address": "tsp1qq2l4h8m0slm5yjednxuq8yhuzfdm9j7wlmuze3mdkzmhhgmz2ag9qq6p7cdwcwhrwcq2ugp8zz50ymdrh8yhnvmfen2a8cwee97hp8ykpg5f65zu",
+      "receipts": [
+        "non-payment.json"
+      ]
     },
     {
       "txid": "6842ecddb5158043ae68dbd04f39eeb557940c9f831edbf3a95cb2656ebd8173",
@@ -53,8 +66,12 @@
       "note": "A silent payment constructed, signed and broadcast to signet by this repo's `receipt send` during test development, then mined in block 314714. End-to-end proof that the send path produces payments the receive path can prove.",
       "block_height": 314714,
       "block_hash": "00000007d8bc69679dfafa68e97486fb3846687438d08607a6344f9ea616ec85",
-      "expected_claim": "paid",
-      "address": "tsp1qq2l4h8m0slm5yjednxuq8yhuzfdm9j7wlmuze3mdkzmhhgmz2ag9qq6p7cdwcwhrwcq2ugp8zz50ymdrh8yhnvmfen2a8cwee97hp8ykpg5f65zu"
+      "address": "tsp1qq2l4h8m0slm5yjednxuq8yhuzfdm9j7wlmuze3mdkzmhhgmz2ag9qq6p7cdwcwhrwcq2ugp8zz50ymdrh8yhnvmfen2a8cwee97hp8ykpg5f65zu",
+      "receipts": [
+        "live-payment.json",
+        "sent-6842ecdd.json"
+      ]
     }
-  ]
+  ],
+  "format": "silent-receipts/v1"
 }

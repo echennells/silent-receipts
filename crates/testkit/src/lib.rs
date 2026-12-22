@@ -552,3 +552,24 @@ pub fn input_hash(smallest: &mut [u8; 36], sum: &PublicKey) -> Scalar {
 pub fn output_tweak(shared: &PublicKey, k: u32) -> SecretKey {
     get_shared_secret(*shared, k)
 }
+
+/// `1 / x mod n`, by Fermat: x^(n-2). Only for tests: not constant time.
+pub fn invert(x: &SecretKey) -> SecretKey {
+    let mut n_minus_2 = bdk_sp::bitcoin::secp256k1::constants::CURVE_ORDER;
+    n_minus_2[31] -= 2;
+    let mut result: Option<SecretKey> = None;
+    for byte in n_minus_2 {
+        for bit in (0..8).rev() {
+            if let Some(r) = result {
+                result = Some(r.mul_tweak(&Scalar::from(r)).unwrap());
+            }
+            if byte >> bit & 1 == 1 {
+                result = Some(match result {
+                    None => *x,
+                    Some(r) => r.mul_tweak(&Scalar::from(*x)).unwrap(),
+                });
+            }
+        }
+    }
+    result.unwrap()
+}

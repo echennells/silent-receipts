@@ -1,0 +1,12 @@
+{
+  "version": "silent-receipts/v1",
+  "network": "signet",
+  "prover": "receiver",
+  "address": "tsp1qq2l4h8m0slm5yjednxuq8yhuzfdm9j7wlmuze3mdkzmhhgmz2ag9qq6p7cdwcwhrwcq2ugp8zz50ymdrh8yhnvmfen2a8cwee97hp8ykpg5f65zu",
+  "txid": "167b39118416892b7bf4cc562b027341f647da2cea5680f2c5d7186e3128c5ca",
+  "verifier": "Silent Receipts test vectors",
+  "claim": "not_paid",
+  "shared_secret": "0369e5f5ddae9801d286aec73cb5b7077ff46d73edc5b7542625aba74914ce2c71",
+  "dleq_proof": "c55eb5268bc63b401162b37bdd78a89dbb7e45f8a23cd8fff6dd20346a532ab417c9267edf44d092f39a645f033ac14081662248d0fae0e687053d4d30efc7a0",
+  "outputs": []
+}

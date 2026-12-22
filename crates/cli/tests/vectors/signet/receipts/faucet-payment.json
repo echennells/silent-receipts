@@ -1,18 +1,19 @@
 {
-  "version": "silent-receipts/v0",
+  "version": "silent-receipts/v1",
   "network": "signet",
+  "prover": "receiver",
   "address": "tsp1qqvshjgl2xxu50ehe26mgzma3pnp47gl2sn3alxt9jmxah599lxggsqn63cmaejpfmeyvtp5kp4vsp3nmfda892vmpl3ujevkw7tw6rnf2g40s6un",
   "txid": "c8c9c768b01bf144a6a45dd6886329d434776e86c58cd766c7c171b188cddf82",
-  "verifier": "auditor",
+  "verifier": "Silent Receipts test vectors",
   "claim": "paid",
   "shared_secret": "0262bf72e1ea7a4ce98295a81dca4b94b6223aa9afc20d38cead10f91830b9c59f",
-  "dleq_proof": "32e35d8ed51b80f9f87746c44be590110852562fe4e2b9be8c153ced16da108aa1a3417a8113ac28b2ee3369257dbc7bea632b4c9b19c930da8735bb933f9ac2",
+  "dleq_proof": "45ca5d6fbc6004733b896909c516f76418f87d9b3b72c8a5a5b750145e9be17547cf3b4f283cd6b944ddecc82522f128875fbf26611f37e1cdd09e30677c0761",
   "outputs": [
     {
       "vout": 0,
       "k": 0,
       "amount_sats": 50000,
-      "spend_sig": "44782eadcbe8e9e8f65e23c3fbc19d34dcd1494a449e6f4e3d66b244dab162087802ca6a07fc808f4e5e5d8d9f12b4c2522281e836199310cda9dbd2620dad76"
+      "spend_sig": "5f18e619b273ad49e0f18aa5bb35683d938ff8b158aaec762aaf8d63227223fc761d39a4dc51e0d52dfbf5f047d242a87868f88d4b788a3695161d4cf3c47b34"
     }
   ]
 }
