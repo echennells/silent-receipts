@@ -28,6 +28,18 @@ C = "crates/core/src/"
 
 # (name, file, text to replace, replacement). Each text must occur exactly once.
 MUTANTS = [
+    ("codes of any version or length accepted", C + "network.rs",
+     "if data.len() != 113 || !data.starts_with(['q', 'Q']) {", "if false {"),
+    ("outputs above 21 million bitcoin accepted", C + "evidence.rs",
+     ".filter(|total| *total <= max)", ".filter(|_| true)"),
+    ("any number of Bitcoin attestations accepted", C + "ots.rs",
+     "if proof.bitcoin.len() > MAX_BITCOIN {", "if false {"),
+    ("attestation limit off by one", C + "ots.rs",
+     "if proof.bitcoin.len() > MAX_BITCOIN {", "if proof.bitcoin.len() >= MAX_BITCOIN {"),
+    ("repeated attestations counted", C + "ots.rs",
+     "        proof.bitcoin.dedup();\n", ""),
+    ("null accepted for optional fields", C + "receipt.rs",
+     "T::deserialize(d).map(Some)", "Option::<T>::deserialize(d)"),
     # Evidence: the transaction, its parents, and the block.
     ("64-byte transactions accepted", C + "evidence.rs",
      "if tx.base_size() == 64 {", "if tx.base_size() == 0 {"),

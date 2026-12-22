@@ -117,7 +117,7 @@ fn checked_for_proving(
 fn emit(args: &Args, receipt: &Receipt) -> Result<i32, Fail> {
     let json = receipt.to_json();
     match args.get("--out") {
-        Some(path) => files::write_public(Path::new(path), &format!("{json}\n"))?,
+        Some(path) => files::write_receipt(Path::new(path), &format!("{json}\n"))?,
         None => println!("{json}"),
     }
     let outputs: Vec<String> = receipt
@@ -170,8 +170,8 @@ pub fn prove_sent(raw: &[String]) -> Result<i32, Fail> {
     let args = args::parse(&spec(&values, switches), raw)?;
     let txid = txid(&args)?;
     args.require("--verifier")?;
-    let code = SilentPaymentCode::try_from(args.require("--to")?)
-        .map_err(|_| Fail::Usage("--to: not a silent payment code".into()))?;
+    let code = parse_code(args.require("--to")?)
+        .ok_or_else(|| Fail::Usage("--to: not a silent payment code of version 0".into()))?;
     let mut network = None;
     let mut keys: Vec<SecretKey> = vec![];
     let paths = match args.all("--sender") {
@@ -257,16 +257,21 @@ pub fn verify(raw: &[String]) -> Result<i32, Fail> {
                 None => Report::unknown_transaction(&receipt),
                 Some((Err(e), _)) => Report::bad_evidence(&receipt, &e),
                 Some((Ok(tx), view)) => {
-                    let headers =
-                        chain::bitcoin_headers(&args, network, &receipt.timestamp_heights());
-                    let mut report = silent_receipts::verify(
-                        &receipt,
-                        &tx,
-                        &Policy {
-                            bitcoin_headers: headers,
-                            ..policy
-                        },
-                    );
+                    // Headers are fetched only for a receipt that gets as far as its
+                    // timestamp, so a forged one costs no requests.
+                    let mut report = silent_receipts::verify(&receipt, &tx, &policy);
+                    if matches!(report.timestamp, TimestampStatus::HeaderMissing { .. }) {
+                        let headers =
+                            chain::bitcoin_headers(&args, network, &receipt.timestamp_heights());
+                        report = silent_receipts::verify(
+                            &receipt,
+                            &tx,
+                            &Policy {
+                                bitcoin_headers: headers,
+                                ..policy
+                            },
+                        );
+                    }
                     if let View::Saved(source, at) = view {
                         report.caveats.push(Caveat::new(
                             "offline",
@@ -309,7 +314,7 @@ pub fn timestamp(raw: &[String]) -> Result<i32, Fail> {
         }
         receipt.timestamp = Some(hex::encode(&bytes));
         let out = args.or("--out", path);
-        files::write_public(Path::new(out), &format!("{}\n", receipt.to_json()))?;
+        files::write_receipt(Path::new(out), &format!("{}\n", receipt.to_json()))?;
         eprintln!("Timestamp attached; receipt written to {out}");
     } else if args.get("--out").is_some() {
         return Err(Fail::Usage("--out only goes with --ots".into()));
@@ -331,5 +336,9 @@ pub fn timestamp(raw: &[String]) -> Result<i32, Fail> {
         "{}",
         serde_json::to_string_pretty(&status).expect("serializes")
     );
-    Ok(OK)
+    Ok(if status["status"] == "invalid" {
+        NOT_PROVEN
+    } else {
+        OK
+    })
 }

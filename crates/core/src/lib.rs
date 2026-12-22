@@ -39,7 +39,7 @@ pub use evidence::{
     BlockEvidence, ChainAnchor, CheckedTransaction, EvidenceError, Inclusion, NotPayable,
     TxEvidence,
 };
-pub use network::{network_name, parse_network};
+pub use network::{network_name, parse_code, parse_network};
 pub use payments::{K_MAX, K_MIN};
 pub use prove::{
     prove_received, prove_sent, secret_from_bip375_share, OwnedOutput, ProveError, ProveOptions,

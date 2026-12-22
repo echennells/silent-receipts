@@ -20,6 +20,8 @@ pub const MAX_LEN: usize = 64 * 1024;
 const MAX_MESSAGE: usize = 4096;
 const MAX_ATTESTATION: usize = 8192;
 const MAX_DEPTH: usize = 256;
+/// Distinct Bitcoin attestations: each costs the verifier a header to fetch.
+const MAX_BITCOIN: usize = 16;
 
 /// A parsed proof.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -81,6 +83,9 @@ impl OtsProof {
         }
         proof.bitcoin.sort_unstable();
         proof.bitcoin.dedup();
+        if proof.bitcoin.len() > MAX_BITCOIN {
+            return Err(OtsError("more than 16 Bitcoin attestations"));
+        }
         Ok(proof)
     }
 
@@ -124,7 +129,8 @@ impl OtsProof {
             self.pending = true;
         } else if kind == BITCOIN {
             let mut payload = Reader(payload);
-            let height = u32::try_from(payload.varint()?).map_err(|_| OtsError("absurd height"))?;
+            let height = u32::try_from(payload.varint()?)
+                .map_err(|_| OtsError("a height not below 2^32"))?;
             if !payload.0.is_empty() {
                 return Err(OtsError("trailing data in an attestation"));
             }

@@ -19,6 +19,8 @@ from tx import (DecodeError, hash160, is_p2pkh, is_p2sh, is_p2tr, is_p2wpkh, par
                 parse_tx, ser_compact_size, sha256d, sighash_bip143, sighash_legacy,
                 sighash_taproot_keypath, witness_program)
 
+MAX_MONEY = 21_000_000 * 10**8
+
 VERSION = "silent-receipts/v1"
 NETWORKS = ("mainnet", "testnet", "testnet4", "signet", "regtest")
 HRP = {"mainnet": "sp", "testnet": "tsp", "testnet4": "tsp", "signet": "tsp", "regtest": "sprt"}
@@ -249,6 +251,12 @@ def check_evidence(ev, anchor):
     tx = _read_tx_hex(ev["tx"])
     if len(tx.serialize_no_witness()) == 64:
         raise Fail("read_transaction", "64-byte transaction")
+    # SPEC 4.1: each value, and their sum, from 0 to 21 000 000 * 10^8.
+    total = 0
+    for o in tx.outputs:
+        total += o.value
+        if not (0 <= o.value <= MAX_MONEY and total <= MAX_MONEY):
+            raise Fail("read_transaction", "output value out of range")
     c.tx = tx
     c.n_inputs = len(tx.inputs)
 
@@ -468,7 +476,7 @@ def _reads_as_tx(b):
         return False
     if b[46 + s] != 0x01:
         return False
-    if int.from_bytes(b[47 + s:55 + s], "little") > 21_000_000 * 10**8:
+    if int.from_bytes(b[47 + s:55 + s], "little") > MAX_MONEY:
         return False
     return b[55 + s] == 4 - s
 

@@ -600,3 +600,35 @@ fn bip375_shares_convert() {
     let receipt = prove_received(&bob().keys(), &tx, &options()).unwrap();
     assert_eq!(Some(hex::encode(secret.serialize())), receipt.shared_secret);
 }
+
+/// Codes that are not version 0 with exactly two keys fail `read_receipt`, and
+/// none of them panics. The keys are G and G; the strings were encoded
+/// independently, with crosscheck/bech32m.py.
+#[test]
+fn only_version_zero_codes() {
+    let scenario = Scenario::paying("versions", &bob(), 1_000);
+    let receipt = prove_received(&bob().keys(), &scenario.checked(), &options()).unwrap();
+    let keys = "qfumuen7l8wthtz45p3ftn58pvrs9xlumvkuu2xet8egzkcklqtesqnehen8a7wuhwk9tgrzjh8gwzc8q2dlekedec5djk0js9d3d7qhnq";
+    let refused = [
+        ("no data", "tsp188494a".to_string()),
+        ("version 1", format!("tsp1p{keys}ll0zh8")),
+        ("version 1, 67 bytes", format!("tsp1p{keys}qqev2vhf")),
+        ("version 31", format!("tsp1l{keys}fhsk8f")),
+    ];
+    for (what, address) in refused {
+        let mut altered = receipt.clone();
+        altered.address = address;
+        let report = std::panic::catch_unwind(|| check(&scenario, &altered, &Policy::default()))
+            .unwrap_or_else(|_| panic!("{what}: verify panicked"));
+        assert_eq!(
+            failed_step(&report),
+            Some("read_receipt"),
+            "{what}: {report:#?}"
+        );
+    }
+    // The same keys as version 0 are a code; they fail later, at the proof.
+    let mut control = receipt.clone();
+    control.address = format!("tsp1q{keys}ec4meg");
+    let report = check(&scenario, &control, &Policy::default());
+    assert_eq!(failed_step(&report), Some("check_secret"), "{report:#?}");
+}

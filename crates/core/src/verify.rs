@@ -10,7 +10,7 @@ use serde::{Serialize, Serializer};
 use crate::dleq;
 use crate::evidence::{CheckedTransaction, EvidenceError};
 use crate::inputs::KeyKnowledge;
-use crate::network::{code_fits, network_name};
+use crate::network::{code_fits, network_name, parse_code};
 use crate::ots::OtsProof;
 use crate::payments;
 use crate::receipt::{
@@ -479,7 +479,7 @@ fn read_receipt(receipt: &Receipt, tx: &CheckedTransaction) -> Result<SilentPaym
     if let Err(problem) = check_verifier_name(&receipt.verifier) {
         return fail(problem);
     }
-    let Ok(code) = SilentPaymentCode::try_from(receipt.address.as_str()) else {
+    let Some(code) = parse_code(&receipt.address) else {
         return fail("the address is not a silent payment code");
     };
     // One code, one spelling: the text is signed, stamped and compared.

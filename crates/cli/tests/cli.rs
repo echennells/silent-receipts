@@ -509,3 +509,55 @@ fn unreadable_and_old_receipts() {
     assert_eq!(code(&missing), 1);
     let _ = Path::new("");
 }
+
+/// `--out` replaces a receipt, and nothing else: a slip cannot destroy keys.
+#[test]
+fn out_replaces_only_receipts() {
+    let dir = Dir::new("out");
+    let bob = Party::new("bob");
+    dir.keys(&bob, Network::Signet);
+    let scenario = Scenario::paying("cli-out", &bob, 10_000);
+    dir.save(&scenario);
+    let keys = dir.read("keys.json");
+    let txid = scenario.txid();
+    let to = |out: &str| {
+        let args = [
+            "prove",
+            "--offline",
+            "--keys",
+            "keys.json",
+            "--txid",
+            &txid,
+            "--verifier",
+            "Acme",
+            "--out",
+            out,
+        ];
+        dir.receipt(&args)
+    };
+    let refused = to("keys.json");
+    assert_eq!(code(&refused), 1);
+    assert!(
+        stderr(&refused).contains("not a receipt"),
+        "{}",
+        stderr(&refused)
+    );
+    assert_eq!(dir.read("keys.json"), keys, "the keys are untouched");
+
+    assert_eq!(code(&to("receipt.json")), 0);
+    assert_eq!(code(&to("receipt.json")), 0, "a receipt may be replaced");
+    #[cfg(unix)]
+    {
+        // A link to the keys is not followed: the keys stay, the link is refused.
+        std::os::unix::fs::symlink(dir.path("keys.json"), dir.path("link.json")).unwrap();
+        assert_eq!(code(&to("link.json")), 1);
+        assert_eq!(dir.read("keys.json"), keys);
+        // Nor is a named pipe read: that would wait for a writer forever.
+        let made = std::process::Command::new("mkfifo")
+            .arg(dir.path("pipe.json"))
+            .status()
+            .unwrap();
+        assert!(made.success());
+        assert_eq!(code(&to("pipe.json")), 1);
+    }
+}

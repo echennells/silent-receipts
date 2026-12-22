@@ -16,6 +16,7 @@ TAG_PENDING = bytes.fromhex("83dfe30d2ef90c8e")
 
 MAX_FILE = 64 * 1024
 MAX_NESTING = 256
+MAX_BITCOIN = 16
 MAX_MSG = 4096
 MAX_OPERAND = 4096
 MAX_PAYLOAD = 8192
@@ -94,6 +95,8 @@ def _branch(ctx, msg, level):
             height = sub.varuint()
             if sub.pos != len(payload):
                 raise OtsError("bitcoin attestation payload is not exactly one varuint")
+            if height >= 2**32:
+                raise OtsError("height not below 2^32")
             if len(msg) != 32:
                 raise OtsError("bitcoin attestation on a message that is not 32 bytes")
             ctx.bitcoin.append((height, msg))
@@ -133,4 +136,6 @@ def parse_ots(data, stamped):
     _node(ctx, digest, 0)
     if ctx.pos != len(data):
         raise OtsError("trailing bytes")
+    if len(set(ctx.bitcoin)) > MAX_BITCOIN:
+        raise OtsError("more than %d Bitcoin attestations" % MAX_BITCOIN)
     return ctx.bitcoin, ctx.pending

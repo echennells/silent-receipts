@@ -697,6 +697,23 @@ fn build() -> Vec<Case> {
         &|r| r.address = r.address.to_uppercase(),
         "read_receipt",
     );
+    // Keys G and G, encoded with crosscheck/bech32m.py. A version 1 code with
+    // exactly two keys re-encodes as itself.
+    const G_AND_G: &str = "qfumuen7l8wthtz45p3ftn58pvrs9xlumvkuu2xet8egzkcklqtesqnehen8a7wuhwk9tgrzjh8gwzc8q2dlekedec5djk0js9d3d7qhnq";
+    forge(
+        "forged-address-version-1",
+        "A version 1 code: only version 0 is defined.",
+        &mut b,
+        &|r| r.address = format!("tsp1p{G_AND_G}ll0zh8"),
+        "read_receipt",
+    );
+    forge(
+        "forged-address-no-data",
+        "A valid Bech32m string with no data.",
+        &mut b,
+        &|r| r.address = "tsp188494a".into(),
+        "read_receipt",
+    );
     forge(
         "forged-hex-case",
         "The secret in upper-case hex.",
@@ -807,6 +824,20 @@ fn build() -> Vec<Case> {
             "malformed-repeated-field",
             "The verifier field twice.",
             json.replacen('{', "{\n  \"verifier\": \"Mallory\",", 1),
+        ),
+        (
+            "malformed-null-field",
+            "An optional field given as null: it is a string or absent.",
+            json.replacen('{', "{\n  \"not_payable\": null,", 1),
+        ),
+        (
+            "malformed-null-nested-field",
+            "A null spend_sig, inside an output.",
+            {
+                let mut nested: serde_json::Value = serde_json::from_str(&json).unwrap();
+                nested["outputs"][0]["spend_sig"] = serde_json::Value::Null;
+                serde_json::to_string_pretty(&nested).unwrap()
+            },
         ),
     ] {
         b.add(
@@ -1411,6 +1442,125 @@ fn build() -> Vec<Case> {
             ..want("INVALID")
         },
     );
+
+    // A proof whose tree is a list of Bitcoin attestations on the file digest.
+    let attesting = |payloads: &[Vec<u8>]| {
+        let mut bytes =
+            b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94\x01\x08".to_vec();
+        bytes.extend(
+            silent_receipts::bitcoin::hashes::sha256::Hash::hash(stamped_text.as_bytes())
+                .to_byte_array(),
+        );
+        for (i, payload) in payloads.iter().enumerate() {
+            if i + 1 < payloads.len() {
+                bytes.push(0xff);
+            }
+            bytes.extend([0x00, 0x05, 0x88, 0x96, 0x0d, 0x73, 0xd7, 0x19, 0x01]);
+            bytes.push(payload.len() as u8);
+            bytes.extend(payload);
+        }
+        hex::encode(bytes)
+    };
+    let mut r = paid.clone();
+    r.timestamp = Some(attesting(
+        &(0..17).map(|i| varint(800_000 + i)).collect::<Vec<_>>(),
+    ));
+    b.mined(
+        "timestamp-too-many-attestations",
+        "17 Bitcoin attestations: a verifier fetches at most 16 headers.",
+        &s,
+        &r,
+        PolicyJson::defaults(),
+        Want {
+            failed_step: Some("check_timestamp"),
+            caveats: UNNAMED,
+            ..want("INVALID")
+        },
+    );
+    for (name, description, heights) in [
+        (
+            "timestamp-sixteen-attestations",
+            "16 Bitcoin attestations: the most a proof may have.",
+            (0..16).collect::<Vec<u32>>(),
+        ),
+        (
+            "timestamp-repeated-attestation",
+            "17 Bitcoin attestations, two the same: 16 distinct ones.",
+            (0..16).chain([3]).collect(),
+        ),
+    ] {
+        let mut r = paid.clone();
+        r.timestamp = Some(attesting(
+            &heights
+                .iter()
+                .map(|i| varint(800_000 + i))
+                .collect::<Vec<_>>(),
+        ));
+        b.mined(
+            name,
+            description,
+            &s,
+            &r,
+            naming(&r),
+            Want {
+                timestamp: "header_missing",
+                outputs: vec![(1, 0, 40_000)],
+                caveats: &["code_not_verified"],
+                ..want("PAID_CODE_UNVERIFIED")
+            },
+        );
+    }
+    let mut r = paid.clone();
+    r.timestamp = Some(attesting(&[vec![0x80, 0x80, 0x80, 0x80, 0x10]]));
+    b.mined(
+        "timestamp-height-too-large",
+        "A Bitcoin attestation at height 2^32.",
+        &s,
+        &r,
+        PolicyJson::defaults(),
+        Want {
+            failed_step: Some("check_timestamp"),
+            caveats: UNNAMED,
+            ..want("INVALID")
+        },
+    );
+
+    // ---- Output values beyond all the bitcoin there will be ----
+    for (name, description, values) in [
+        (
+            "output-value-negative",
+            "An output of -1 satoshi, as a signed integer.",
+            vec![u64::MAX],
+        ),
+        (
+            "outputs-sum-too-large",
+            "Two outputs, each within the limit, that add up to more than 21 million bitcoin.",
+            vec![Amount::MAX_MONEY.to_sat(), 1],
+        ),
+    ] {
+        let mut tx = s.tx.clone();
+        tx.output.truncate(1);
+        tx.output[0].value = Amount::from_sat(values[0]);
+        for value in &values[1..] {
+            tx.output.push(TxOut {
+                value: Amount::from_sat(*value),
+                script_pubkey: tx.output[0].script_pubkey.clone(),
+            });
+        }
+        b.add(
+            name,
+            description,
+            paid.to_json(),
+            Some(TxEvidence::new(Network::Signet, &tx, &s.parents, None)),
+            Some(anchor(&s)),
+            PolicyJson::defaults(),
+            BTreeMap::new(),
+            Want {
+                failed_step: Some("read_transaction"),
+                ..want("INVALID")
+            },
+        );
+    }
 
     // ---- Altered inputs that still carry valid signatures ----
     let receipt_two = prove_received(&bob.keys(), &two.checked(), &opts()).unwrap();

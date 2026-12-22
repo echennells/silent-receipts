@@ -11,7 +11,7 @@ use bdk_sp::bitcoin::block::Header;
 use bdk_sp::bitcoin::consensus::encode::{deserialize, serialize_hex};
 use bdk_sp::bitcoin::hashes::Hash;
 use bdk_sp::bitcoin::secp256k1::{PublicKey, Scalar, Secp256k1};
-use bdk_sp::bitcoin::{BlockHash, Network, Transaction, TxOut, Txid};
+use bdk_sp::bitcoin::{Amount, BlockHash, Network, Transaction, TxOut, Txid};
 use bdk_sp::hashes::get_input_hash;
 use bdk_sp::LexMin;
 use serde::{Deserialize, Serialize};
@@ -178,6 +178,19 @@ impl CheckedTransaction {
                 "a 64-byte transaction cannot be told apart from a merkle tree node".into(),
             ));
         }
+        // Bitcoin Core's CheckTransaction: no transaction in a block pays out more
+        // than all the bitcoin there will ever be. This also bounds every sum below.
+        let max = Amount::MAX_MONEY.to_sat();
+        tx.output
+            .iter()
+            .try_fold(0u64, |total, out| {
+                total
+                    .checked_add(out.value.to_sat())
+                    .filter(|total| *total <= max)
+            })
+            .ok_or_else(|| {
+                EvidenceError::Malformed("the outputs pay more than 21 million bitcoin".into())
+            })?;
         let txid = tx.compute_txid();
 
         let shared = if let Some(reason) = no_taproot(&tx) {

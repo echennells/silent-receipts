@@ -5,6 +5,16 @@ use std::fmt;
 use bdk_sp::bitcoin::{Network, Txid};
 use serde::{Deserialize, Serialize};
 
+/// An optional field: absent, or a value of its type. `null` is refused, as
+/// SPEC.md section 3 gives every field a type.
+fn present<'de, D, T>(d: D) -> Result<Option<T>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    T::deserialize(d).map(Some)
+}
+
 use crate::dleq::tagged_hash;
 use crate::evidence::NotPayable;
 use crate::network::{network_name, parse_network};
@@ -65,7 +75,11 @@ pub struct ReceiptOutput {
     /// Its value.
     pub amount_sats: u64,
     /// BIP340 signature by the output's own key, showing that the receiver can spend it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub spend_sig: Option<String>,
 }
 
@@ -92,19 +106,35 @@ pub struct Receipt {
     /// The statement.
     pub claim: Claim,
     /// The BIP352 shared secret of the transaction and the code: a compressed point.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub shared_secret: Option<String>,
     /// BIP374 proof that `shared_secret` is genuine.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub dleq_proof: Option<String>,
     /// Set instead of the two fields above if no silent payment can exist in the
     /// transaction. Such a receipt discloses nothing.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub not_payable: Option<NotPayable>,
     /// The outputs that pay the code, in output order.
     pub outputs: Vec<ReceiptOutput>,
     /// OpenTimestamps proof, in hex, that the code existed at some date.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(
+        default,
+        deserialize_with = "present",
+        skip_serializing_if = "Option::is_none"
+    )]
     pub timestamp: Option<String>,
 }
 

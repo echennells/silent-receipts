@@ -22,7 +22,7 @@ use bdk_sp::hashes::{get_input_hash, get_shared_secret};
 use bdk_sp::LexMin;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use silent_receipts::{network_name, SilentPaymentCode};
+use silent_receipts::{network_name, parse_code, SilentPaymentCode};
 
 use crate::args::{self, Spec};
 use crate::chain::{self, SOURCE_OPTIONS};
@@ -200,8 +200,8 @@ pub fn send(raw: &[String]) -> Result<i32, Fail> {
             .code(network)
             .to_string(),
     };
-    let code = SilentPaymentCode::try_from(to.as_str())
-        .map_err(|_| Fail::Usage("--to: not a silent payment code".into()))?;
+    let code = parse_code(&to)
+        .ok_or_else(|| Fail::Usage("--to: not a silent payment code of version 0".into()))?;
     if (code.network == Network::Bitcoin) != (network == Network::Bitcoin) {
         return Err(Fail::Usage("the code is for another network".into()));
     }

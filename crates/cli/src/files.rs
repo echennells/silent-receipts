@@ -1,13 +1,16 @@
 //! Key files, the chain data cache, and writing secrets safely.
 
 use std::fs::{self, File, OpenOptions};
+use std::hash::{BuildHasher, Hasher};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
 use bdk_sp::bitcoin::secp256k1::{PublicKey, SecretKey};
 use bdk_sp::bitcoin::{BlockHash, Network, Txid};
 use serde::{Deserialize, Serialize};
-use silent_receipts::{network_name, parse_network, ChainAnchor, ReceiverKeys, TxEvidence};
+use silent_receipts::{
+    network_name, parse_network, ChainAnchor, ReceiverKeys, TxEvidence, MAX_RECEIPT_LEN,
+};
 
 use crate::Fail;
 
@@ -76,11 +79,59 @@ pub fn replace_secret(path: &Path, contents: &str) -> Result<(), Fail> {
     fs::rename(&temporary, path).map_err(|e| Fail::Op(format!("{}: {e}", path.display())))
 }
 
+/// Write a file that holds nothing secret. The new file is renamed into place, so
+/// a reader sees the old file or the new one, and a symbolic link at `path` is
+/// replaced rather than written through.
 pub fn write_public(path: &Path, contents: &str) -> Result<(), Fail> {
     if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         fs::create_dir_all(dir).map_err(|e| Fail::Op(format!("{}: {e}", dir.display())))?;
     }
-    fs::write(path, contents).map_err(|e| Fail::Op(format!("{}: {e}", path.display())))
+    // A random name: processes in separate containers can share a process id.
+    let random = std::collections::hash_map::RandomState::new()
+        .build_hasher()
+        .finish();
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(format!(".{random:016x}.new"));
+    let temporary = PathBuf::from(temporary);
+    let fail = |e: std::io::Error| Fail::Op(format!("{}: {e}", path.display()));
+    let written = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temporary)
+        .and_then(|mut file| file.write_all(contents.as_bytes()))
+        .and_then(|()| fs::rename(&temporary, path));
+    if written.is_err() {
+        let _ = fs::remove_file(&temporary);
+    }
+    written.map_err(fail)
+}
+
+/// Write a receipt to `path`. A file already there is replaced only if it holds
+/// a receipt, so a mistyped `--out` cannot destroy keys or anything else.
+pub fn write_receipt(path: &Path, contents: &str) -> Result<(), Fail> {
+    if let Ok(found) = fs::symlink_metadata(path) {
+        // Only a plain file of a receipt's size is read: not a link, device or pipe.
+        let small_file = found.is_file() && found.len() <= MAX_RECEIPT_LEN as u64;
+        let holds_receipt = small_file
+            && fs::read_to_string(path)
+                .ok()
+                .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
+                .and_then(|json| {
+                    Some(
+                        json.get("version")?
+                            .as_str()?
+                            .starts_with("silent-receipts/"),
+                    )
+                })
+                .unwrap_or(false);
+        if !holds_receipt {
+            return Err(Fail::Op(format!(
+                "{} exists and is not a receipt: choose another --out",
+                path.display()
+            )));
+        }
+    }
+    write_public(path, contents)
 }
 
 fn secret_key(hex_key: &str, what: &str, path: &str) -> Result<SecretKey, Fail> {

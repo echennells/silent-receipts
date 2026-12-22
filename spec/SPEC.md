@@ -49,14 +49,14 @@ A verifier needs four things:
 ## 3. Receipt
 
 A JSON object, at most 1 MiB. Unknown fields and repeated fields, at any level,
-make it invalid.
+make it invalid. An optional field is absent or of its type: `null` is invalid.
 
 | Field | Type | Notes |
 |---|---|---|
 | `version` | string | `"silent-receipts/v1"`. Any other value: invalid. |
 | `network` | string | A network name. |
 | `prover` | string | `"receiver"` or `"sender"`. |
-| `address` | string | The silent payment code (version 0), in its canonical form: lower case, as re-encoded from its decoded keys. |
+| `address` | string | The silent payment code, version 0 (the data part is `q`, 106 characters for the two keys, and the checksum: 113 in all), in its canonical form: lower case, as re-encoded from its decoded keys. Later versions are not readable. |
 | `txid` | string | 64 lowercase hex digits. |
 | `verifier` | string | 1 to 256 bytes of UTF-8, not only white space (Unicode White_Space), no control characters (Unicode category Cc). |
 | `claim` | string | `"paid"` or `"not_paid"`. |
@@ -93,6 +93,10 @@ verdict is `INVALID` and the failed step is the one named.
   marker with flag 1, not every witness empty when the flag is set, minimal
   CompactSize lengths), with no bytes left over, as a transaction with at least
   one input and one output.
+- Every output's value, as a signed 64-bit integer, is from 0 to
+  21 000 000 × 10^8, and so is their sum (Bitcoin Core's CheckTransaction). An
+  unsigned reading gives the same result: a negative value is above the limit.
+  Parents are exempt.
 - The transaction's serialization without witness is not exactly 64 bytes long.
   Such a transaction cannot be told apart from an inner merkle node. (Parents
   are exempt: they are found by txid, never by merkle proof.)
@@ -284,10 +288,11 @@ exactly `address`, with no newline. A verifier reads this subset of the format:
   length and the bytes.
 - Limits: 64 KiB once decoded from hex; at most 256 operations on any path from
   the file digest; message 4096 bytes; operand 1 to 4096 bytes; attestation
-  payload 8192 bytes. Varuints need not be minimal. Unknown operations,
-  trailing bytes, or any limit exceeded: invalid.
+  payload 8192 bytes; at most 16 distinct Bitcoin attestations (height and
+  merkle root), so a verifier fetches at most 16 headers. Varuints need not be
+  minimal. Unknown operations, trailing bytes, or any limit exceeded: invalid.
 - Attestation `0588960d73d71901` (Bitcoin): the payload is exactly one varuint,
-  the height; the message at that point must be 32 bytes (for every Bitcoin
+  the height, below 2^32; the message at that point must be 32 bytes (for every Bitcoin
   attestation, whether or not its header is known), and is the merkle root
   (internal order) of that Bitcoin **mainnet** block. `83dfe30d2ef90c8e`:
   pending. Other types are ignored.
