@@ -105,9 +105,11 @@ $R prove-sent --txid <txid> --to <code> --verifier "Acme Auditors" --sender data
 
 Chain data comes from Esplora (mempool.space by default) or your own Bitcoin Core node
 (`--node URL --node-cookie FILE`; no `txindex` needed with `--block`). `--offline` uses only saved
-data, and the report says so.
+data, including the saved chain tip, and the report says so: use it only with a cache you saved
+yourself.
 
-Demo server (signet, with a password-protected testing wallet):
+Demo server (signet). Its testing wallet is off unless `DEMO_PASSWORD` is set, 20 characters or
+more (`python3 -c 'import secrets; print(secrets.token_urlsafe(24))'`):
 
 ```bash
 DEMO_PASSWORD=... RECEIPT_BIN=target/release/receipt python3 web/serve.py   # http://127.0.0.1:8552
@@ -149,10 +151,10 @@ scripts/mutation_sweep.py --jobs 4
   write; another is our spend of it with the derived key, which signet consensus accepted. The
   demo's code was stamped with the standard `ots` client 532 seconds before it was paid, so its
   receipt is, correctly, "too close" under the default gap.
-- **Specification vectors.** 75 cases (valid, forged, altered chain data) in `spec/vectors.json`.
+- **Specification vectors.** 82 cases (valid, forged, altered chain data) in `spec/vectors.json`.
   A verifier in Python, written from SPEC.md alone without reading the Rust code, reproduces every
   one.
-- **Mutation sweep.** `scripts/mutation_sweep.py` breaks each security check in turn (66 of them)
+- **Mutation sweep.** `scripts/mutation_sweep.py` breaks each security check in turn (70 of them)
   and requires a failing test for each.
 
 ## What a receipt does not say
@@ -188,10 +190,12 @@ requester could have chosen something in the transaction:
 - Evidence is checked, not trusted: every spent coin is looked up in its parent, whose id must
   match; every counted input's signature is verified; the transaction must be in the verifier's
   best chain. Altering the saved coins or a witness gives `INVALID`.
-- `keygen` refuses to overwrite keys and writes them readable only by you.
-- The demo wallet's endpoints need a password, compared in constant time, with a session cookie
-  (`HttpOnly`, `SameSite=Strict`) and a CSRF token on every change. The server listens on
-  localhost unless `BIND` is set.
+- `keygen` refuses to overwrite keys and writes them readable only by you; `--out` replaces only
+  a file that already holds a receipt.
+- The demo wallet's endpoints need a password of 20 characters or more, compared in constant time;
+  failed logins are slowed rather than counted, so nobody can lock the operator out. Sessions use
+  an `HttpOnly`, `SameSite=Strict` cookie and a CSRF token on every change. The server listens on
+  localhost unless `BIND` is set, and takes at most 64 connections at once.
 
 ## OpenTimestamps (gratuitous)
 
