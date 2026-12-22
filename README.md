@@ -51,7 +51,10 @@ and a false "nothing arrived" verifies. The proof forces the real tour.
 
 **Ownership tier** (`--own`): the prover additionally signs the challenge with each derived output
 key `p_k = b_spend + t_k` (BIP340), upgrading "I *detected* this payment" to "I detected it **and
-can spend it**" — a receipt no delegated scanner can forge.
+could spend it**" — a receipt no delegated scanner can forge. Past tense throughout, and
+deliberately: a signature proves the key was held when the receipt was minted. It is not a claim
+about the present. The output may since have been spent (one in `tests/vectors/signet/` has been),
+and verification never consults the UTXO set — so a receipt is never proof of funds.
 
 ## The three uses — and which one needs a timestamp
 
@@ -130,6 +133,55 @@ bitcoin 0.32 (via bdk_sp re-export)
 Chain data comes from mempool.space's esplora API, cached to disk on first fetch
 (`scripts/fetch_tx.sh`) — proving and verifying then run fully offline. No node required.
 
+## How we know it works
+
+```bash
+cargo test                      # 50 tests, offline, no keys, no node
+scripts/mutation_sweep.sh       # are those tests load-bearing?
+cd crosscheck && ./run_all.sh   # independent BIP reference implementations
+```
+
+Three layers, each answering a question the layer above cannot.
+
+**Does the happy path work, and are tampers caught?** — `tests/integration.rs` (7)
+builds synthetic BIP352 transactions in-process and drives the real CLI through
+`prove` → `verify`.
+
+**Can a verifier be made to accept a false statement, and what does a receipt
+leak?** — `tests/adversarial.rs` (24) takes the attacker's side. It probes the
+containment claim (a receipt for one transaction must not unlock another, must
+not expose a co-recipient, must carry no key material), the soundness claim
+(payment denial with an honest secret, false non-payment with a valid-but-wrong
+secret, spend signatures replayed between outputs, cache poisoning), and the
+authentication surface — which bundle fields are actually bound by the
+cryptography and which merely look like they are.
+
+**Does any of this agree with Bitcoin?** — `tests/signet.rs` (14) runs the same
+adversarial matrix against **real transactions mined on signet**, committed as
+public-data-only vectors under `tests/vectors/signet/`. One was sent by
+[silentpayments.dev](https://silentpayments.dev)'s faucet — a sender
+implementation we did not write, so a receipt that verifies proves two
+independent codebases agree on the shared secret. Another is our *spend* of that
+payment using the derived key `p_0 = b_spend + t_0`: it is in a block, so signet
+consensus itself validated the derivation the receipt asserts. Script validation
+is a harsher reviewer than any assertion in this repo.
+
+**And are the tests themselves load-bearing?** A green suite proves the code
+passes the tests, not that the tests would notice if the code broke.
+`scripts/mutation_sweep.sh` deletes each security check in the verifier in turn
+and requires at least one test to go red: 14 mutants, 0 survivors. It found a
+real hole — nothing tested the *payment denial* direction (`paid` relabelled to
+`not_paid`), so the check that defeats Attack 2 could have been removed with the
+whole suite still green. Both the test and the sweep now run in CI.
+
+Two known limitations are pinned as **passing tests that assert the attack
+succeeds**, so they cannot quietly stop being true: the backwards-crafted code
+forgery (see Security model below) — built against real signet coins in
+`backwards_crafted_code_forges_a_receipt_for_real_signet_coins` — and the fact
+that a bundle's `version` and `network` fields are unauthenticated. If either
+ever changes, the test fails and this README gets updated deliberately rather
+than by accident.
+
 ## Security model — read before trusting a receipt
 
 - **Soundness rests on pre-commitment, not the DLEQ.** An attacker who crafts a *fresh* silent
@@ -150,8 +202,29 @@ Chain data comes from mempool.space's esplora API, cached to disk on first fetch
   or completeness of your history. Auditors who need "you disclosed everything" need viewing-key
   disclosure — a different, older tool. Without `--own`, a receiver receipt proves scan-key
   control (detection), not spendability.
-- Revealing `S` discloses every output paying this code *in that transaction* (per-tx
-  granularity, not per-output).
+- **The unit of disclosure is the payer's input key set, not the transaction.** `S = b_scan ·
+  input_hash · A_sum` is fixed by your scan key and the transaction's *inputs* — not by its txid,
+  and not by the address printed on the receipt. A holder of `S` can therefore attribute:
+  1. every output **in that transaction** paying any address derived from this scan key — the code
+     the receipt names *and* every labelled variant of it. Labels are bookkeeping, not a privacy
+     boundary, once a receipt is in circulation. Granularity is per-transaction, never per-output:
+     the prover cannot choose which of their payments the verdict lists.
+  2. the corresponding outputs of **any other transaction whose eligible-input pubkey sum matches
+     this one's** — an identical input set (RBF replacements, conflicting spends, where `S` is
+     unchanged), or any other spend of the same keys, where `S₂ = (input_hash₂ / input_hash₁) · S₁`
+     and both hashes are public. A payer who reuses an address — including one whose change returns
+     to itself, which is ordinary wallet behaviour — puts every payment they make to you in one
+     class. Containment is a property of *the payer's* key hygiene, not of the transaction
+     boundary. Pinned by `tests/adversarial.rs::secret_converts_between_txs_sharing_an_input_key_sum`.
+
+  It does **not** let a holder find payments in transactions with unrelated input keys, reach a
+  co-recipient holding a different scan key, recover any scalar, or forge or retarget a receipt.
+  Operational rule: **use a separate scan key for the identity you issue receipts about.**
+- A receipt is a **bearer document**. The challenge binds it to one verifier so it cannot be
+  relabelled, but anyone holding the file can verify it, and every receipt for a given transaction
+  carries the same `S` regardless of who it names.
+- Against the **payer** a receipt is disclosure-free: BIP352's `S` is two-sided ECDH, so they
+  computed it themselves in order to pay you. Handing it back costs you nothing.
 
 ## OpenTimestamps (gratuitous)
 

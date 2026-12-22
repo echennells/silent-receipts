@@ -12,7 +12,6 @@
 //! Chain data is read from a local cache (see scripts/fetch_tx.sh) so proving
 //! and verifying work fully offline.
 
-use std::collections::BTreeMap;
 use std::env;
 use std::fs;
 use std::io::Read;
@@ -21,7 +20,7 @@ use std::process::exit;
 use bdk_sp::bitcoin::absolute::LockTime;
 use bdk_sp::bitcoin::consensus::encode::deserialize as consensus_deserialize;
 use bdk_sp::bitcoin::consensus::encode::serialize_hex;
-use bdk_sp::bitcoin::hashes::{sha256, Hash};
+use bdk_sp::bitcoin::hashes::{hash160, sha256, Hash};
 use bdk_sp::bitcoin::key::Parity;
 use bdk_sp::bitcoin::secp256k1::{
     schnorr, Keypair, Message, PublicKey, Scalar, Secp256k1, SecretKey, XOnlyPublicKey,
@@ -33,17 +32,31 @@ use bdk_sp::bitcoin::{
 };
 use bdk_sp::compute_shared_secret;
 use bdk_sp::encoding::SilentPaymentCode;
-use bdk_sp::hashes::get_input_hash;
-use bdk_sp::receive::{compute_tweak_data, get_silentpayment_script_pubkey, scan_txouts};
+use bdk_sp::hashes::{get_input_hash, get_shared_secret};
+use bdk_sp::receive::{compute_tweak_data, get_silentpayment_script_pubkey, SpOut};
 use bdk_sp::LexMin;
 use dleq::{dleq_generate_proof, dleq_verify_proof};
 use serde::{Deserialize, Serialize};
 
 const BUNDLE_VERSION: &str = "silent-receipts/v0";
 
-const SCOPE_NOTE: &str = "Scope: statements are about THIS address (base code, no labels) in THIS \
-transaction only. A non-payment proof does not claim 'never paid anywhere under any derivable \
-address' — no scheme can prove that short of revealing the scan key.";
+/// How many payment slots to test per transaction. BIP352 assigns k = 0, 1, 2, …
+/// to successive outputs paying one recipient, so an honest payer never exceeds
+/// the number of taproot outputs; the ceiling only bounds a hostile one.
+const K_MAX: u32 = 255;
+
+const SCOPE_NOTE: &str = "Scope. This receipt discloses S = b_scan · input_hash · A_sum, which is \
+fixed by the receiver's scan key and the transaction's INPUTS — not by its txid, and not by the \
+address named here. A holder of S can therefore attribute (1) every output in this transaction \
+paying any address derived from this scan key, including labelled variants of the code named \
+above, and (2) the corresponding outputs of any other transaction whose eligible-input pubkey sum \
+is publicly related to this one's — an identical input set (RBF replacements, conflicting spends) \
+or any other spend of the same keys, where the multiplier is computable from public chain data \
+alone. A non-payment proof does not claim 'never paid anywhere under any derivable address' — no \
+scheme can prove that short of revealing the scan key. A 'paid' verdict is meaningful only to a \
+verifier with evidence that the code above PRE-DATES this transaction: a code can always be \
+constructed after the fact to match an output that already exists. This tool does not check that \
+evidence; timestamp the code (e.g. OpenTimestamps) and verify it separately.";
 
 // ---------- serialized formats ----------
 
@@ -187,6 +200,149 @@ fn load_tx(cache: &str, txid: &str) -> Result<(Transaction, Vec<TxOut>), String>
     Ok((tx, prevouts))
 }
 
+/// Every output of `tx` paying `spend_pk` under `shared`, as (k, output) pairs,
+/// testing every k in 0..=K_MAX.
+///
+/// bdk-sp's `scan_txouts` implements BIP352 scanning faithfully: it stops at the
+/// first k with no match, because a wallet has no reason to look further. A
+/// receipt does. If the payer put a labelled output at k = 0, a base-code payment
+/// at k = 1 is invisible to that scan, and the tool would certify "not paid" for a
+/// transaction that paid — or mint a "paid" receipt omitting one of the very
+/// payments it is about. Sweeping a fixed range keeps prover and verifier in
+/// agreement without either of them needing to know the label set.
+fn scan_all_k(spend_pk: PublicKey, tx: &Transaction, shared: PublicKey) -> Vec<(u32, SpOut)> {
+    let secp = Secp256k1::new();
+    let txid = tx.compute_txid();
+    let mut found: Vec<(u32, SpOut)> = Vec::new();
+    for k in 0..=K_MAX {
+        let tweak = get_shared_secret(shared, k);
+        let p_k = match spend_pk.combine(&tweak.public_key(&secp)) {
+            Ok(p) => p,
+            Err(_) => continue,
+        };
+        let target = p_k.x_only_public_key().0.serialize();
+        for (vout, txout) in tx.output.iter().enumerate() {
+            let vout = vout as u32;
+            if !txout.script_pubkey.is_p2tr()
+                || found.iter().any(|(_, s)| s.outpoint.vout == vout)
+                || txout.script_pubkey.as_bytes()[2..] != target[..]
+            {
+                continue;
+            }
+            found.push((
+                k,
+                SpOut {
+                    outpoint: OutPoint::new(txid, vout),
+                    tweak,
+                    script_pubkey: txout.script_pubkey.clone(),
+                    amount: txout.value,
+                    label: None,
+                },
+            ));
+        }
+    }
+    found.sort_by_key(|(_, s)| s.outpoint.vout);
+    found
+}
+
+/// Confirm each input's BIP352 pubkey is really bound to the coin it spends.
+///
+/// `A_sum` is built from input pubkeys taken from the prevouts we were handed,
+/// and whoever controls `A_sum` controls which secret the scan key produces — so
+/// an unchecked prevout turns one honest `prove` into the shared secret for a
+/// transaction of the requester's choosing. For p2wpkh and its p2sh wrapper the
+/// pubkey lives in the witness, which the txid does not commit to, so even a
+/// genuine confirmed transaction can arrive with a substituted key; bdk-sp
+/// enforces this binding for p2pkh (`receive/mod.rs`) but not for the witness
+/// forms. Inputs of any other kind contribute nothing to `A_sum` and need no check.
+///
+/// Returns the number of inputs whose pubkey cannot be checked from the bytes
+/// alone: taproot, where the scriptPubKey *is* the key and only its provenance
+/// can vouch for it.
+fn check_input_bindings(tx: &Transaction, prevouts: &[TxOut]) -> Result<usize, String> {
+    let mut unverifiable = 0usize;
+    for (i, (txin, prevout)) in tx.input.iter().zip(prevouts).enumerate() {
+        let spk = prevout.script_pubkey.as_bytes();
+        let witness_pubkey = || -> Result<[u8; 20], String> {
+            let raw = txin
+                .witness
+                .last()
+                .ok_or_else(|| format!("input {i}: witness is empty"))?;
+            let pk = bdk_sp::bitcoin::PublicKey::from_slice(raw)
+                .map_err(|e| format!("input {i}: witness pubkey: {e}"))?;
+            Ok(pk.pubkey_hash().to_byte_array())
+        };
+        if prevout.script_pubkey.is_p2tr() {
+            unverifiable += 1;
+        } else if prevout.script_pubkey.is_p2wpkh() {
+            if witness_pubkey()? != spk[2..22] {
+                return Err(format!(
+                    "input {i}: witness pubkey does not hash to the p2wpkh coin it spends — \
+                     the transaction's input keys have been substituted"
+                ));
+            }
+        } else if prevout.script_pubkey.is_p2sh() {
+            // Only the p2sh-wrapped p2wpkh form is BIP352-eligible: scriptSig is a
+            // single 22-byte push of `OP_0 <20-byte-keyhash>`.
+            let ss = txin.script_sig.as_bytes();
+            if ss.len() != 23 || ss[0] != 0x16 || ss[1] != 0x00 || ss[2] != 0x14 {
+                continue;
+            }
+            let redeem = &ss[1..23];
+            if hash160::Hash::hash(redeem).to_byte_array() != spk[2..22] {
+                return Err(format!(
+                    "input {i}: redeem script does not hash to the p2sh coin it spends"
+                ));
+            }
+            if witness_pubkey()? != redeem[2..22] {
+                return Err(format!(
+                    "input {i}: witness pubkey does not hash to its own redeem script — \
+                     the transaction's input keys have been substituted"
+                ));
+            }
+        }
+    }
+    Ok(unverifiable)
+}
+
+/// Where a cached transaction's prevouts came from, as recorded by
+/// `scripts/fetch_tx.sh`. Absence is not proof of tampering — it just means
+/// nothing vouches for the one input the tool cannot check by itself.
+fn prevout_provenance(cache: &str, txid: &str) -> Option<String> {
+    let raw = fs::read_to_string(format!("{cache}/{txid}.source.json")).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    Some(format!(
+        "{} (confirmed: {})",
+        v.get("api").and_then(|a| a.as_str()).unwrap_or("?"),
+        v.get("confirmed").and_then(|c| c.as_bool()).unwrap_or(false)
+    ))
+}
+
+/// Refuse to run on a transaction whose input keys we cannot vouch for, unless
+/// the caller has said where the prevouts came from.
+fn require_sound_inputs(tx: &Transaction, prevouts: &[TxOut], cache: &str, txid: &str, strict: bool) {
+    let unverifiable = check_input_bindings(tx, prevouts).unwrap_or_else(|e| die(&e));
+    if unverifiable == 0 {
+        return;
+    }
+    match prevout_provenance(cache, txid) {
+        Some(src) => eprintln!("prevouts: {unverifiable} taproot input(s) vouched for by {src}"),
+        None => {
+            let msg = format!(
+                "{unverifiable} taproot input(s) in {} have no recorded provenance.\n  \
+                 A taproot scriptPubKey IS the input pubkey, so nothing in the transaction bytes \
+                 proves it.\n  Whoever supplied these prevouts chose which secret your scan key \
+                 produces.\n  Fetch them yourself:  scripts/fetch_tx.sh {txid} <network>",
+                &txid[..8.min(txid.len())]
+            );
+            if strict {
+                die(&msg);
+            }
+            eprintln!("WARNING: {msg}");
+        }
+    }
+}
+
 fn load_keys(path: &str) -> (KeysFile, SecretKey, SecretKey) {
     let raw = fs::read_to_string(path)
         .unwrap_or_else(|e| die(&format!("{path}: {e} — run `receipt keygen` first")));
@@ -200,6 +356,31 @@ fn load_keys(path: &str) -> (KeysFile, SecretKey, SecretKey) {
         &hex::decode(&keys.spend_sk).unwrap_or_else(|e| die(&format!("spend_sk hex: {e}"))),
     )
     .unwrap_or_else(|e| die(&format!("spend_sk: {e}")));
+    // A key file that does not belong to the address it names is the one error the
+    // verifier cannot catch for us: the wrong scan key mints a false `not_paid`
+    // (nothing derives), the wrong spend key does the same, and both exit 0. The
+    // party misled is the prover — in exactly the dispute the tool exists for.
+    let secp = Secp256k1::new();
+    let net = match keys.network.as_str() {
+        "mainnet" | "bitcoin" => Network::Bitcoin,
+        "signet" => Network::Signet,
+        "testnet" => Network::Testnet,
+        "regtest" => Network::Regtest,
+        other => die(&format!("{path}: unknown network {other}")),
+    };
+    let derived = SilentPaymentCode::new_v0(
+        PublicKey::from_secret_key(&secp, &scan_sk),
+        PublicKey::from_secret_key(&secp, &spend_sk),
+        net,
+    )
+    .to_string();
+    if derived != keys.address {
+        die(&format!(
+            "{path}: keys do not belong to the address in this file\n  \
+             file says:  {}\n  keys derive: {derived}",
+            keys.address
+        ));
+    }
     (keys, scan_sk, spend_sk)
 }
 
@@ -292,6 +473,7 @@ fn cmd_prove(args: &[String]) {
     if real_txid != txid {
         die(&format!("cache file txid mismatch: {real_txid} != {txid}"));
     }
+    require_sound_inputs(&tx, &prevouts, &cache, &txid, has_flag(args, "--strict"));
 
     // B = input_hash · A_sum — the DLEQ base point, computable from public tx data.
     let tweak_point = compute_tweak_data(&tx, &prevouts).unwrap_or_else(|e| {
@@ -302,17 +484,26 @@ fn cmd_prove(args: &[String]) {
     // S = b_scan · B — the per-transaction shared secret.
     let shared_secret = compute_shared_secret(&scan_sk, &tweak_point);
 
-    // Which outputs of this tx (if any) pay this code? Empty label map: base address only.
-    let founds = scan_txouts(spend_pk, &BTreeMap::new(), &tx, shared_secret)
-        .unwrap_or_else(|e| die(&format!("scan_txouts: {e:?}")));
+    // Which outputs of this tx (if any) pay this code?
+    let founds = scan_all_k(spend_pk, &tx, shared_secret);
 
     let claim = if founds.is_empty() { "not_paid" } else { "paid" };
+    // Say what is about to leave the machine. The verdict carries SCOPE_NOTE to the
+    // verifier; until now the prover — the only party who can still decline — saw
+    // nothing at all.
+    eprintln!(
+        "about to disclose S for input set B = input_hash · A_sum of tx {}.\n  \
+         This reveals every output of this tx paying ANY address off this scan key \
+         (labelled variants included),\n  and the matching outputs of any other tx built \
+         from the same input keys — RBF replacements and conflicting spends share it exactly.",
+        &txid[..8.min(txid.len())]
+    );
     let m = challenge(&verifier, &txid, &keys.address);
     let proof = dleq_generate_proof(scan_sk, tweak_point, &urandom32(), generator(), Some(&m))
         .unwrap_or_else(|e| die(&format!("dleq_generate_proof: {e:?}")));
 
     let mut outputs = Vec::new();
-    for (k, spout) in founds.iter().enumerate() {
+    for (k, spout) in founds.iter() {
         let spend_sig = if own {
             // Ownership tier: sign the challenge with the derived output key
             // p_k = b_spend + t_k — proves we can SPEND, not just detect.
@@ -331,7 +522,7 @@ fn cmd_prove(args: &[String]) {
         };
         outputs.push(BundleOutput {
             vout: spout.outpoint.vout,
-            k: k as u32,
+            k: *k,
             amount_sats: spout.amount.to_sat(),
             spend_sig,
         });
@@ -415,6 +606,27 @@ fn cmd_verify(args: &[String]) {
         ),
     });
 
+    // The txid commits to which coins were spent, not to what they contained, and
+    // not to the witness — so the input keys that produce the tweak need checking
+    // in their own right before we trust anything derived from them.
+    let unverifiable = match check_input_bindings(&tx, &prevouts) {
+        Ok(n) => n,
+        Err(e) => fail_verdict(&bundle, steps, "check_input_bindings", e),
+    };
+    steps.push(Step {
+        step: "check_input_bindings".into(),
+        ok: true,
+        detail: if unverifiable == 0 {
+            "every input pubkey hashes to the coin it spends".into()
+        } else {
+            format!(
+                "{unverifiable} taproot input(s): the scriptPubKey IS the pubkey, so this \
+                 verdict is only as sound as the source of the prevouts in your cache — \
+                 fetch them yourself before relying on it",
+            )
+        },
+    });
+
     // 3. Recompute B = input_hash · A_sum from the transaction's own inputs.
     let tweak_point = match compute_tweak_data(&tx, &prevouts) {
         Ok(b) => {
@@ -471,15 +683,16 @@ fn cmd_verify(args: &[String]) {
     }
 
     // 5. With the genuine S, derive every possible payment slot and compare.
-    let founds = match scan_txouts(code.spend, &BTreeMap::new(), &tx, shared_secret) {
-        Ok(f) => f,
-        Err(e) => fail_verdict(&bundle, steps, "scan_outputs", format!("{e:?}")),
-    };
+    let founds: Vec<SpOut> = scan_all_k(code.spend, &tx, shared_secret)
+        .into_iter()
+        .map(|(_, s)| s)
+        .collect();
     steps.push(Step {
         step: "scan_outputs".into(),
         ok: true,
         detail: format!(
-            "derived candidate outputs P_k = B_spend + hash(S‖k)·G; {} match(es) in tx",
+            "derived candidate outputs P_k = B_spend + hash(S‖k)·G for k in 0..={K_MAX}; \
+             {} match(es) in tx",
             founds.len()
         ),
     });
@@ -547,8 +760,10 @@ fn cmd_verify(args: &[String]) {
                             step: "verify_spend_sig".into(),
                             ok: true,
                             detail: format!(
-                                "vout {}: prover holds the SPEND key (not just scan) — \
-                                 ownership, not mere detection",
+                                "vout {}: prover held the SPEND key (not just scan) when this \
+                                 receipt was minted — ownership, not mere detection. Says \
+                                 nothing about the present: the output may since have been \
+                                 spent, and this check does not consult the UTXO set",
                                 spout.outpoint.vout
                             ),
                         });
@@ -695,6 +910,18 @@ fn cmd_send(args: &[String]) {
     }];
     let change = value - amount - fee;
     if change >= 330 {
+        // Change returns to the sender's own key, so the next payment this wallet
+        // makes reuses it. That is ordinary single-key wallet behaviour and it is
+        // also what collapses payments into one disclosure class: A_sum is the same
+        // every time, so one receipt's secret converts into every sibling's by a
+        // publicly computable multiplier. Rotating this key needs a keyring the
+        // demo wallet does not have; until then, say so out loud.
+        eprintln!(
+            "WARNING: change returns to the sender's key {}.\n  \
+             Every payment from this wallet therefore shares one input-key sum, and a receipt \
+             for any one of them\n  discloses the rest. Recipients: use a fresh key per payment.",
+            &parts[3][..16.min(parts[3].len())]
+        );
         outputs.push(TxOut {
             value: Amount::from_sat(change),
             script_pubkey: spk.clone(),
@@ -759,9 +986,8 @@ fn cmd_spend(args: &[String]) {
     let tweak_point = compute_tweak_data(&tx, &prevouts)
         .unwrap_or_else(|e| die(&format!("compute_tweak_data: {e:?}")));
     let shared = compute_shared_secret(&scan_sk, &tweak_point);
-    let founds = scan_txouts(spend_pk, &BTreeMap::new(), &tx, shared)
-        .unwrap_or_else(|e| die(&format!("scan_txouts: {e:?}")));
-    let spout = founds
+    let founds = scan_all_k(spend_pk, &tx, shared);
+    let (_, spout) = founds
         .first()
         .unwrap_or_else(|| die("no silent payment to our code in that tx"));
     let value = spout.amount.to_sat();
@@ -794,9 +1020,33 @@ fn cmd_spend(args: &[String]) {
     }];
     let change = value - amount - fee;
     if change >= 330 {
+        // Change must NOT go back to `spout.script_pubkey`. That key is the one a
+        // receipt for this payment discloses, and paying it again would hand every
+        // holder of that receipt a permanent watch point — the worst outcome for a
+        // tool whose subject is disclosure. Send it to a fresh silent payment to
+        // our own code instead: unlinkable on chain, and our own scan finds it.
+        let mut change_sk = p_k;
+        if Keypair::from_secret_key(&secp, &change_sk).x_only_public_key().1 == Parity::Odd {
+            change_sk = change_sk.negate();
+        }
+        let mut lex_min = LexMin::default();
+        lex_min.update(&spout.outpoint);
+        let input_hash = get_input_hash(
+            &lex_min
+                .bytes()
+                .unwrap_or_else(|e| die(&format!("lex_min: {e}"))),
+            &PublicKey::from_secret_key(&secp, &change_sk),
+        );
+        let combined = change_sk
+            .mul_tweak(&input_hash)
+            .unwrap_or_else(|e| die(&format!("change scalar combine: {e}")));
+        let scan_pk = PublicKey::from_secret_key(&secp, &scan_sk);
+        let change_shared = scan_pk
+            .mul_tweak(&secp, &Scalar::from(combined))
+            .unwrap_or_else(|e| die(&format!("change ecdh: {e}")));
         outputs.push(TxOut {
             value: Amount::from_sat(change),
-            script_pubkey: spout.script_pubkey.clone(),
+            script_pubkey: get_silentpayment_script_pubkey(&spend_pk, &change_shared, 0, None),
         });
     }
     let mut newtx = Transaction {
@@ -845,7 +1095,10 @@ USAGE:
   receipt keygen  [--network signet|mainnet|testnet|regtest] [--out data/keys.json]
   receipt address [--keys data/keys.json]
   receipt prove   --txid <txid> [--keys data/keys.json] [--cache data/cache]
-                  [--verifier <name>] [--own] [--out <bundle.json>]
+                  [--verifier <name>] [--own] [--strict] [--out <bundle.json>]
+                  --strict: refuse to prove when the cache cannot say where the
+                  prevouts came from. A taproot scriptPubKey IS the input pubkey,
+                  so whoever supplies it chooses which secret your scan key makes.
   receipt verify  --bundle <bundle.json> [--cache data/cache]
   receipt send    --utxo txid:vout:value:spk_hex [--to <sp code>] [--amount 21000]
                   [--fee 400] [--sender data/sender.json]

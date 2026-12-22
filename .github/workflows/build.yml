@@ -2,9 +2,34 @@ name: build
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 jobs:
+  # Every suite runs offline: the synthetic ones build their own transactions,
+  # and the signet ones read committed vectors (real mined transactions, public
+  # data only). No network, no keys, no node.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: unit, adversarial and real-chain suites
+        run: cargo test --no-fail-fast --all-targets
+
+  # Proves the suites above are load-bearing rather than decorative: each
+  # security check in the verifier is deleted in turn, and at least one test
+  # must go red. A survivor fails the job.
+  mutation:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: scripts/mutation_sweep.sh
+
   gnu:
     runs-on: ubuntu-latest
     steps:

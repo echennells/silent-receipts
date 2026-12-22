@@ -10,3 +10,6 @@ address.txt
 
 # deployed binary (from CI artifacts)
 /receipt
+
+# Python bytecode
+__pycache__/

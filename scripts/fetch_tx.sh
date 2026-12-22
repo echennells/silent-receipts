@@ -26,5 +26,14 @@ curl -fsS "$BASE/tx/$TXID" \
   | jq '[.vin[] | {scriptpubkey: .prevout.scriptpubkey, value: .prevout.value}]' \
   > "$CACHE/$TXID.prevouts.json"
 
+# Record where the prevouts came from. Nothing in a transaction's bytes proves
+# what its taproot inputs' pubkeys are — the scriptPubKey IS the pubkey — so the
+# only thing vouching for them is the source that served them. `receipt prove`
+# reads this marker and warns (or, with --strict, refuses) when it is absent.
+curl -fsS "$BASE/tx/$TXID/status" \
+  | jq --arg api "$BASE" '{api: $api, confirmed: .confirmed, block_height: .block_height}' \
+  > "$CACHE/$TXID.source.json"
+
 N_IN=$(jq length "$CACHE/$TXID.prevouts.json")
-echo "cached: $CACHE/$TXID.hex + $CACHE/$TXID.prevouts.json ($N_IN inputs)" >&2
+CONF=$(jq -r .confirmed "$CACHE/$TXID.source.json")
+echo "cached: $CACHE/$TXID.hex + $CACHE/$TXID.prevouts.json ($N_IN inputs, confirmed=$CONF)" >&2

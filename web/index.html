@@ -235,7 +235,7 @@
     </div>
     <div id="verdict">
       <div class="slip">
-        <div class="slip-head">Silent receipt · one transaction · scan key stays home</div>
+        <div class="slip-head">Silent receipt · one input set · scan key stays home</div>
         <div class="stamp" id="stamp"></div>
         <div class="ledger" id="ledger"></div>
         <div class="fineprint" id="scope"></div>
@@ -267,10 +267,10 @@ const STAMP = {
    with no bundle yet renders as a dashed placeholder. */
 const GROUPS = [
   { head: "The auditor case",
-    sub: "Prove one payment to a stranger — the scan key stays home.",
+    sub: "Prove one payment to a stranger — the scan key never leaves.",
     slots: [
       { pre: "auditor", cls: "receipt-ok",
-        eyebrow: "One-transaction disclosure",
+        eyebrow: "One-input-set disclosure",
         title: "“This payment went to me.”",
         pending: "Awaiting the demo payment — appears the moment the code is paid." },
     ] },

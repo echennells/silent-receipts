@@ -11,13 +11,15 @@ use std::process::Command;
 
 use bdk_sp::bitcoin::absolute::LockTime;
 use bdk_sp::bitcoin::consensus::encode::serialize_hex;
-use bdk_sp::bitcoin::hashes::sha256;
+use bdk_sp::bitcoin::hashes::{sha256, Hash};
 use bdk_sp::bitcoin::key::Parity;
 use bdk_sp::bitcoin::secp256k1::{
     Keypair, PublicKey, Scalar, SecretKey, Secp256k1, XOnlyPublicKey,
 };
 use bdk_sp::bitcoin::transaction::Version;
-use bdk_sp::bitcoin::{Amount, Network, OutPoint, ScriptBuf, Sequence, Transaction, TxIn, TxOut, Witness};
+use bdk_sp::bitcoin::{
+    Amount, Network, OutPoint, ScriptBuf, Sequence, Transaction, TxIn, TxOut, Txid, Witness,
+};
 use bdk_sp::encoding::SilentPaymentCode;
 use bdk_sp::hashes::get_input_hash;
 use bdk_sp::receive::get_silentpayment_script_pubkey;
@@ -54,7 +56,7 @@ struct Bundle {
     outputs: Vec<BundleOutput>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Debug)]
 struct Step {
     step: String,
     ok: bool,
@@ -143,7 +145,7 @@ impl Fixture {
 
         // Fake outpoint.
         let hash = sha256::Hash::hash(&[0xAA]);
-        let outpoint = OutPoint::new(hash.to_byte_array().into(), 0);
+        let outpoint = OutPoint::new(Txid::from_byte_array(hash.to_byte_array()), 0);
 
         // input_hash = hash(outpoint_L || A_sum)
         let mut lex_min = LexMin::default();
@@ -162,11 +164,18 @@ impl Fixture {
             get_silentpayment_script_pubkey(&code.spend, &shared_secret, 0, None)
         } else {
             let junk = SecretKey::from_slice(&[0x99; 32]).unwrap();
-            let junk_xonly = XOnlyPublicKey::from_secret_key(&secp, &junk);
+            let junk_xonly = Keypair::from_secret_key(&secp, &junk).x_only_public_key().0;
             let mut s = vec![0x51u8, 0x20];
             s.extend_from_slice(&junk_xonly.serialize());
             ScriptBuf::from_bytes(s)
         };
+
+        // BIP352 eligibility (bdk_sp::tag_txin): a P2TR input counts only when it
+        // carries a witness and no script_sig. The signature is never validated
+        // here — these txs are synthetic and never broadcast — but its presence
+        // is what makes the input contribute its pubkey to A_sum.
+        let mut witness = Witness::new();
+        witness.push([0x00u8; 64]);
 
         let tx = Transaction {
             version: Version::TWO,
@@ -175,7 +184,7 @@ impl Fixture {
                 previous_output: outpoint,
                 script_sig: ScriptBuf::new(),
                 sequence: Sequence::ENABLE_RBF_NO_LOCKTIME,
-                witness: Witness::new(),
+                witness,
             }],
             output: vec![TxOut {
                 value: Amount::from_sat(50_000),
@@ -188,7 +197,7 @@ impl Fixture {
         fs::write(format!("{}/cache/{txid}.hex", self.dir), &tx_hex).unwrap();
 
         let prevouts = vec![PrevoutJson {
-            scriptpubkey: sender_spk.to_hex(),
+            scriptpubkey: sender_spk.to_hex_string(),
             value: 100_000,
         }];
         fs::write(
@@ -330,10 +339,15 @@ fn forged_claim_rejected() {
     assert_eq!(failed.step, "check_claim");
 }
 
-/// FORGERY 2 — tampered shared secret: genuine paid bundle, S corrupted.
-/// DLEQ proof no longer matches → INVALID at verify_dleq.
+/// FORGERY 2 — substituted shared secret: genuine paid bundle, S replaced by a
+/// different *well-formed* curve point (the generator). It parses cleanly, so
+/// rejection has to come from the cryptography → INVALID at verify_dleq.
+///
+/// Substituting a valid point rather than flipping a bit is the sharper test:
+/// a corrupted prefix byte would be caught by `parse_shared_secret` before the
+/// DLEQ ever ran, which proves only that hex decoding works.
 #[test]
-fn tampered_secret_rejected_at_dleq() {
+fn substituted_secret_rejected_at_dleq() {
     let f = Fixture::new("tampered-s");
     let txid = f.make_tx(true);
     let _ = f.prove(&txid, "judge", false);
@@ -342,10 +356,9 @@ fn tampered_secret_rejected_at_dleq() {
     let mut raw: serde_json::Value =
         serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
 
-    let s = raw["shared_secret"].as_str().unwrap().to_string();
-    let mut bytes = hex::decode(&s).unwrap();
-    bytes[0] ^= 0xFF;
-    raw["shared_secret"] = serde_json::json!(hex::encode(&bytes));
+    // The secp256k1 generator: a valid point, but not this tx's shared secret.
+    raw["shared_secret"] =
+        serde_json::json!("0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798");
 
     let tampered = format!("{}/bundles/tampered.json", f.dir);
     fs::write(&tampered, serde_json::to_string_pretty(&raw).unwrap()).unwrap();
@@ -389,8 +402,8 @@ fn verifier_binding_prevents_replay() {
     let f = Fixture::new("replay");
     let txid = f.make_tx(true);
 
-    // Mint for "alice".
-    let out_alice = format!("{}/bundles/alice.json", f.dir);
+    // Mint for "alice" (prove() writes to bundles/<txid>.json).
+    let out_alice = format!("{}/bundles/{txid}.json", f.dir);
     let _ = f.prove(&txid, "alice", false);
 
     // Verify as "alice" → should pass.
