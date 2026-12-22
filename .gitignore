@@ -7,6 +7,9 @@ data/
 # OpenTimestamps artifacts kept locally with the demo data
 *.ots
 address.txt
+# ...except the public test vectors
+!crates/core/tests/vectors/ots/address.txt
+!crates/core/tests/vectors/ots/address.txt.ots
 
 # deployed binary (from CI artifacts)
 /receipt
