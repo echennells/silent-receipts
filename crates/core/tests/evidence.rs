@@ -393,7 +393,20 @@ fn malformed_evidence() {
         let mut evidence = scenario.evidence();
         change(&mut evidence);
         let error = CheckedTransaction::check(&evidence, Some(&anchor)).unwrap_err();
-        assert!(matches!(error, EvidenceError::Malformed(_)), "{error:?}");
+        let block = evidence.block != scenario.evidence().block;
+        match error {
+            EvidenceError::Malformed(_) => assert!(!block, "{error:?}"),
+            EvidenceError::MalformedBlock(_) => assert!(block, "{error:?}"),
+            _ => panic!("{error:?}"),
+        }
+        assert_eq!(
+            error.step(),
+            if block {
+                "check_block"
+            } else {
+                "read_transaction"
+            }
+        );
     }
     let json = serde_json::to_string(&scenario.evidence()).unwrap();
     let extra = json.replacen('{', "{\"confirmations\": 100,", 1);

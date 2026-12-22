@@ -6,6 +6,8 @@
 //!
 //! All of it is deterministic, so that the specification's vectors can be rebuilt.
 
+pub mod vectors;
+
 use bdk_sp::bitcoin::absolute::LockTime;
 use bdk_sp::bitcoin::block::{Header, Version as BlockVersion};
 use bdk_sp::bitcoin::consensus::encode::serialize_hex;

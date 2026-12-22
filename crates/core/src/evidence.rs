@@ -349,7 +349,7 @@ fn locate(
             anchor: network_name(anchor.network),
         });
     }
-    let malformed = |e: &str| EvidenceError::Malformed(format!("block evidence: {e}"));
+    let malformed = |e: &str| EvidenceError::MalformedBlock(e.to_string());
     let bytes = hex::decode(&block.header).map_err(|_| malformed("header is not hex"))?;
     let header: Header = deserialize(&bytes).map_err(|_| malformed("not a block header"))?;
     let branch = block
@@ -389,6 +389,8 @@ fn locate(
 pub enum EvidenceError {
     /// The data does not parse.
     Malformed(String),
+    /// The block evidence does not parse, or names a block above the chain tip.
+    MalformedBlock(String),
     /// A parent transaction is missing, or was altered so that its id changed.
     MissingParent {
         /// Position of the input spending it.
@@ -429,9 +431,10 @@ impl EvidenceError {
             Self::MissingParent { .. } | Self::NoSuchOutput { .. } | Self::Input(_) => {
                 "authenticate_inputs"
             }
-            Self::NotInBlock | Self::NotInBestChain { .. } | Self::WrongNetwork { .. } => {
-                "check_block"
-            }
+            Self::MalformedBlock(_)
+            | Self::NotInBlock
+            | Self::NotInBestChain { .. }
+            | Self::WrongNetwork { .. } => "check_block",
         }
     }
 }
@@ -446,6 +449,7 @@ impl fmt::Display for EvidenceError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Malformed(e) => write!(f, "{e}"),
+            Self::MalformedBlock(e) => write!(f, "block evidence: {e}"),
             Self::MissingParent { index, txid } => write!(
                 f,
                 "input {index} spends {txid}, but no transaction with that id was supplied"

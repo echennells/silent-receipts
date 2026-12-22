@@ -18,7 +18,10 @@ fn verify_with_cache(receipt: &str, cache: &str, extra: &[&str]) -> (i32, Value)
     let path = format!("{VECTORS}/receipts/{receipt}");
     let mut args = vec!["verify", "--offline", "--cache", cache, "--receipt", &path];
     args.extend(extra);
-    let out: Output = Command::new(env!("CARGO_BIN_EXE_receipt")).args(&args).output().unwrap();
+    let out: Output = Command::new(env!("CARGO_BIN_EXE_receipt"))
+        .args(&args)
+        .output()
+        .unwrap();
     let report = serde_json::from_slice(&out.stdout)
         .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
     (out.status.code().unwrap(), report)
@@ -29,34 +32,96 @@ fn verify(receipt: &str, extra: &[&str]) -> (i32, Value) {
 }
 
 fn verdict(receipt: &str, extra: &[&str]) -> String {
-    verify(receipt, extra).1["verdict"].as_str().unwrap().to_owned()
+    verify(receipt, extra).1["verdict"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 fn receipt(name: &str) -> Receipt {
-    Receipt::from_json(&std::fs::read_to_string(format!("{VECTORS}/receipts/{name}")).unwrap()).unwrap()
+    Receipt::from_json(&std::fs::read_to_string(format!("{VECTORS}/receipts/{name}")).unwrap())
+        .unwrap()
 }
 
 fn evidence(txid: &str) -> TxEvidence {
-    serde_json::from_str(&std::fs::read_to_string(format!("{VECTORS}/cache/{txid}.evidence.json")).unwrap()).unwrap()
+    serde_json::from_str(
+        &std::fs::read_to_string(format!("{VECTORS}/cache/{txid}.evidence.json")).unwrap(),
+    )
+    .unwrap()
 }
 
 #[test]
 fn every_vector_verifies_as_expected() {
     let vouch = ["--code-known-before-payment"];
     for (name, code, unvouched, vouched) in [
-        ("faucet-payment.json", FAUCET_CODE, "PAID_CODE_UNVERIFIED", "PAID_PROVEN"),
-        ("demo-payment.json", DEMO_CODE, "PAID_CODE_UNVERIFIED", "PAID_PROVEN"),
-        ("demo-payment-own.json", DEMO_CODE, "PAID_CODE_UNVERIFIED", "PAID_PROVEN"),
-        ("second-payment.json", DEMO_CODE, "PAID_CODE_UNVERIFIED", "PAID_PROVEN"),
-        ("live-payment.json", DEMO_CODE, "PAID_CODE_UNVERIFIED", "PAID_PROVEN"),
-        ("non-payment.json", DEMO_CODE, "NOT_PAID_PROVEN", "NOT_PAID_PROVEN"),
-        ("not-paid.json", DEMO_CODE, "NOT_PAID_PROVEN", "NOT_PAID_PROVEN"),
+        (
+            "faucet-payment.json",
+            FAUCET_CODE,
+            "PAID_CODE_UNVERIFIED",
+            "PAID_PROVEN",
+        ),
+        (
+            "demo-payment.json",
+            DEMO_CODE,
+            "PAID_CODE_UNVERIFIED",
+            "PAID_PROVEN",
+        ),
+        (
+            "demo-payment-own.json",
+            DEMO_CODE,
+            "PAID_CODE_UNVERIFIED",
+            "PAID_PROVEN",
+        ),
+        (
+            "second-payment.json",
+            DEMO_CODE,
+            "PAID_CODE_UNVERIFIED",
+            "PAID_PROVEN",
+        ),
+        (
+            "live-payment.json",
+            DEMO_CODE,
+            "PAID_CODE_UNVERIFIED",
+            "PAID_PROVEN",
+        ),
+        (
+            "non-payment.json",
+            DEMO_CODE,
+            "NOT_PAID_PROVEN",
+            "NOT_PAID_PROVEN",
+        ),
+        (
+            "not-paid.json",
+            DEMO_CODE,
+            "NOT_PAID_PROVEN",
+            "NOT_PAID_PROVEN",
+        ),
         // A sender cannot choose the code, so naming it is enough.
-        ("sent-3526a9fe.json", DEMO_CODE, "PAID_PROVEN", "PAID_PROVEN"),
-        ("sent-aa908a1b.json", DEMO_CODE, "PAID_PROVEN", "PAID_PROVEN"),
-        ("sent-6842ecdd.json", DEMO_CODE, "PAID_PROVEN", "PAID_PROVEN"),
+        (
+            "sent-3526a9fe.json",
+            DEMO_CODE,
+            "PAID_PROVEN",
+            "PAID_PROVEN",
+        ),
+        (
+            "sent-aa908a1b.json",
+            DEMO_CODE,
+            "PAID_PROVEN",
+            "PAID_PROVEN",
+        ),
+        (
+            "sent-6842ecdd.json",
+            DEMO_CODE,
+            "PAID_PROVEN",
+            "PAID_PROVEN",
+        ),
     ] {
-        let expect = ["--expect-address", code, "--expect-verifier", "Silent Receipts test vectors"];
+        let expect = [
+            "--expect-address",
+            code,
+            "--expect-verifier",
+            "Silent Receipts test vectors",
+        ];
         assert_eq!(verdict(name, &expect), unvouched, "{name}");
         let both: Vec<&str> = expect.iter().chain(&vouch).copied().collect();
         let (status, report) = verify(name, &both);
@@ -70,7 +135,11 @@ fn every_vector_verifies_as_expected() {
     assert_eq!(report["outputs"][0]["amount_sats"], 50_000);
     assert_eq!(report["outputs"][0]["spend_sig"], "valid");
     let (_, report) = verify("non-payment.json", &[]);
-    assert!(report["steps"].as_array().unwrap().iter().any(|s| s["detail"].as_str().unwrap().contains("no taproot output")));
+    assert!(report["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|s| s["detail"].as_str().unwrap().contains("no taproot output")));
 }
 
 /// Plan fix 3, on real data. The demo stamped its code in Bitcoin block 959278 at
@@ -82,7 +151,10 @@ fn real_timestamp_and_the_gap() {
     assert_eq!(report["timestamp"]["height"], 959_278);
     assert_eq!(report["verdict"], "PAID_CODE_UNVERIFIED");
     let (status, report) = verify("demo-payment.json", &["--min-gap-secs", "532"]);
-    assert_eq!((status, report["timestamp"]["status"].as_str().unwrap()), (0, "before_payment"));
+    assert_eq!(
+        (status, report["timestamp"]["status"].as_str().unwrap()),
+        (0, "before_payment")
+    );
     assert_eq!(report["verdict"], "PAID_PROVEN");
     let (_, report) = verify("demo-payment.json", &["--min-gap-secs", "533"]);
     assert_eq!(report["timestamp"]["status"], "too_close");
@@ -96,7 +168,11 @@ fn real_timestamp_and_the_gap() {
             std::fs::copy(&path, empty.join(path.file_name().unwrap())).unwrap();
         }
     }
-    let (_, report) = verify_with_cache("demo-payment.json", empty.to_str().unwrap(), &["--min-gap-secs", "0"]);
+    let (_, report) = verify_with_cache(
+        "demo-payment.json",
+        empty.to_str().unwrap(),
+        &["--min-gap-secs", "0"],
+    );
     assert_eq!(report["timestamp"]["status"], "header_missing");
     let _ = std::fs::remove_dir_all(&empty);
 }
@@ -112,13 +188,20 @@ fn altered_real_evidence_is_invalid() {
     let mut parent: Transaction = deserialize(&hex::decode(&honest.parents[0]).unwrap()).unwrap();
     let tx: Transaction = deserialize(&hex::decode(&honest.tx).unwrap()).unwrap();
     let vout = tx.input[0].previous_output.vout as usize;
-    parent.output[vout].script_pubkey = silent_receipts::bitcoin::ScriptBuf::from_hex(&format!("0020{}", "22".repeat(32))).unwrap();
-    let altered_parent = TxEvidence { parents: vec![serialize_hex(&parent)], ..honest.clone() };
+    parent.output[vout].script_pubkey =
+        silent_receipts::bitcoin::ScriptBuf::from_hex(&format!("0020{}", "22".repeat(32))).unwrap();
+    let altered_parent = TxEvidence {
+        parents: vec![serialize_hex(&parent)],
+        ..honest.clone()
+    };
     assert!(CheckedTransaction::check(&altered_parent, None).is_err());
 
     let mut stripped = tx.clone();
     stripped.input[0].witness = Witness::from_slice(&[[0u8; 64]]);
-    let altered_witness = TxEvidence { tx: serialize_hex(&stripped), ..honest };
+    let altered_witness = TxEvidence {
+        tx: serialize_hex(&stripped),
+        ..honest
+    };
     assert!(CheckedTransaction::check(&altered_witness, None).is_err());
 }
 
@@ -132,14 +215,31 @@ fn reused_sender_key_links_siblings() {
     let b = "aa908a1b246fd6bec9758c13ef5831ff016d04b0091263982bd63fbfa28c7185";
     let checked = |txid: &str| CheckedTransaction::check(&evidence(txid), None).unwrap();
     let (tx_a, tx_b) = (checked(a), checked(b));
-    assert_eq!(tx_a.input_keys()[0].key, tx_b.input_keys()[0].key, "one key paid both");
+    assert_eq!(
+        tx_a.input_keys()[0].key,
+        tx_b.input_keys()[0].key,
+        "one key paid both"
+    );
     let hash = |tx: &CheckedTransaction| {
-        let h = input_hash(&mut smallest_outpoint(tx.transaction()), &tx.input_keys()[0].key);
+        let h = input_hash(
+            &mut smallest_outpoint(tx.transaction()),
+            &tx.input_keys()[0].key,
+        );
         SecretKey::from_slice(&h.to_be_bytes()).unwrap()
     };
-    let ratio = hash(&tx_b).mul_tweak(&Scalar::from(invert(&hash(&tx_a)))).unwrap();
-    let secret = |name: &str| receipt(name).shared_secret.unwrap().parse::<PublicKey>().unwrap();
-    let derived = secret("demo-payment.json").mul_tweak(&secp(), &Scalar::from(ratio)).unwrap();
+    let ratio = hash(&tx_b)
+        .mul_tweak(&Scalar::from(invert(&hash(&tx_a))))
+        .unwrap();
+    let secret = |name: &str| {
+        receipt(name)
+            .shared_secret
+            .unwrap()
+            .parse::<PublicKey>()
+            .unwrap()
+    };
+    let derived = secret("demo-payment.json")
+        .mul_tweak(&secp(), &Scalar::from(ratio))
+        .unwrap();
     assert_eq!(derived, secret("second-payment.json"));
 }
 
